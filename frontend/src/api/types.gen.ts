@@ -20,6 +20,22 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	"/events/{shortId}/rsvp": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put: operations["rsvp"];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	"/events": {
 		parameters: {
 			query?: never;
@@ -253,6 +269,10 @@ export interface components {
 			notAvailable?: string[];
 			timezone?: string;
 		};
+		RsvpDto: {
+			/** @enum {string} */
+			rsvp: "GOING" | "NOT_GOING";
+		};
 		CreateEventDto: {
 			name: string;
 			description?: string;
@@ -312,6 +332,8 @@ export interface components {
 			};
 			/** Format: date-time */
 			createdAt?: string;
+			/** @enum {string} */
+			myRsvp?: "GOING" | "NOT_GOING";
 		};
 		StartTimeRoundDto: {
 			date: string;
@@ -380,6 +402,8 @@ export interface components {
 			user?: components["schemas"]["UserInfo"];
 			available?: string[];
 			notAvailable?: string[];
+			/** @enum {string} */
+			rsvp?: "GOING" | "NOT_GOING";
 		};
 		SlotSummaryDto: {
 			slot?: string;
@@ -453,6 +477,30 @@ export interface operations {
 			cookie?: never;
 		};
 		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	rsvp: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				shortId: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				"application/json": components["schemas"]["RsvpDto"];
+			};
+		};
 		responses: {
 			/** @description OK */
 			200: {

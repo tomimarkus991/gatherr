@@ -99,7 +99,8 @@ class AvailabilityControllerTest {
                 List.of(new EventUserDto(
                         new EventUserDto.UserInfo(1L, "Alice Müller", "https://example.com/alice.png"),
                         List.of("1030-08042026"),
-                        List.of("1830-13042026")
+                        List.of("1830-13042026"),
+                        null
                 )),
                 List.of(new SlotSummaryDto(
                         "1030-08042026",
