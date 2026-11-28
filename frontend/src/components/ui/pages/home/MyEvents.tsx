@@ -38,20 +38,30 @@ const STATUS = {
 	open: { icon: CircleDotIcon, label: () => m.home_event_status_open(), color: "text-info" },
 } satisfies Record<EventStatus, { icon: typeof ClockIcon; label: () => string; color: string }>;
 
-/** Status chip, creation date and, while open, the answer deadline: "Open · Created Nov 12 · Answer by Dec 5". */
+const RSVP = {
+	GOING: () => m.home_event_rsvp_going(),
+	NOT_GOING: () => m.home_event_rsvp_not_going(),
+};
+
+/** Status chip, your RSVP once decided, creation date, the answer deadline while open, and location, e.g. "Open · Created Nov 12 · Answer by Dec 5 · Kadriorg park". */
 const EventMeta = ({
 	status,
 	createdAt,
+	rsvp,
 	answerBy,
 	timezone,
+	location,
 }: {
 	status: EventStatus;
 	createdAt?: string;
+	rsvp?: keyof typeof RSVP;
 	answerBy?: string;
 	timezone?: string;
+	location?: string;
 }) => {
 	const { icon: Icon, label, color } = STATUS[status];
 	const created = formatCreatedDate(createdAt, getLocale());
+	const rsvpLabel = status === "decided" && rsvp ? RSVP[rsvp]() : null;
 	const deadline =
 		status === "open" && answerBy && !isAnswerByPassed(answerBy, timezone ?? "UTC")
 			? new Intl.DateTimeFormat(getLocale(), { day: "numeric", month: "short" }).format(
@@ -64,6 +74,16 @@ const EventMeta = ({
 				<Icon className="size-3.5" aria-hidden />
 				{label()}
 			</span>
+			{rsvpLabel && (
+				<>
+					<span className="text-info" aria-hidden>
+						·
+					</span>
+					<span className="text-content" data-testid="event-rsvp">
+						{rsvpLabel}
+					</span>
+				</>
+			)}
 			{created && (
 				<>
 					<span className="text-info" aria-hidden>
@@ -79,6 +99,16 @@ const EventMeta = ({
 					</span>
 					<span className="text-info" data-testid="event-answer-by">
 						{m.home_event_answer_by({ date: deadline })}
+					</span>
+				</>
+			)}
+			{location && (
+				<>
+					<span className="text-info" aria-hidden>
+						·
+					</span>
+					<span className="text-info truncate min-w-0" data-testid="event-meta-location">
+						{location}
 					</span>
 				</>
 			)}
@@ -112,7 +142,7 @@ export const MyEvents = () => {
 								className="bg-paint p-3 rounded-xl"
 							>
 								<div className="flex flex-row justify-between items-center">
-									<div className="flex flex-col">
+									<div className="flex flex-col min-w-0">
 										<p className="text-xl">{event.name}</p>
 										<p className="text-info text-sm">
 											{!event.respondedCount
@@ -124,6 +154,8 @@ export const MyEvents = () => {
 											createdAt={event.createdAt}
 											answerBy={event.answerBy}
 											timezone={event.timezone}
+											rsvp={event.myRsvp}
+											location={event.location}
 										/>
 									</div>
 

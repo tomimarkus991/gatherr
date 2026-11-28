@@ -36,4 +36,9 @@ public class CreateEventDto {
 
     /** Optional soft deadline for answers: today or later in {@code timezone} (issue #152). */
     private LocalDate answerBy;
+    /** Optional, free text, at most 200 characters. */
+    private String location;
+
+    /** Optional http or https link for joining online. */
+    private String onlineUrl;
 }

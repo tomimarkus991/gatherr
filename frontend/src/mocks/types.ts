@@ -44,6 +44,10 @@ export interface Event {
 	rangeDetails?: Record<string, { label?: string; link?: string }>;
 	/** Answer deadline (#152): the last day to answer, "yyyy-MM-dd", in the event timezone. */
 	answerBy?: string;
+	/** Free-text location, at most 200 characters (issue #151). */
+	location?: string;
+	/** http(s) link for joining online (issue #151). */
+	onlineUrl?: string;
 	createdAt: string; // ISO 8601
 	updatedAt: string; // ISO 8601
 }
@@ -60,10 +64,14 @@ export interface SummarySlot {
 	users: SummarySlotUser[];
 }
 
+/** Final answer once a time is confirmed (issue #153); unset means no answer yet. */
+export type Rsvp = "GOING" | "NOT_GOING";
+
 export interface SummaryUserResponse {
 	user: Pick<User, "id" | "name" | "profilePicture">;
 	available: string[];
 	notAvailable: string[];
+	rsvp?: Rsvp;
 }
 
 export interface SummaryResponse {
@@ -82,6 +90,7 @@ export interface EventUser {
 	/** Date-round answers, kept when the time round starts. */
 	dateAvailable?: string[];
 	dateNotAvailable?: string[];
+	rsvp?: Rsvp;
 	createdAt: string; // ISO 8601
 	updatedAt: string; // ISO 8601
 }

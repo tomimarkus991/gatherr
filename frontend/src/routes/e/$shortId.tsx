@@ -13,7 +13,9 @@ import { dateFnsLocale } from "../../components/ui/pages/create/calendar/Calenda
 import { ConfirmedTime } from "../../components/ui/pages/event/ConfirmedTime";
 import { DayVotes } from "../../components/ui/pages/event/DayVotes";
 import { EditEventDialog } from "../../components/ui/pages/event/EditEventDialog";
+import { EventPlace } from "../../components/ui/pages/event/EventPlace";
 import { HeatmapTabs } from "../../components/ui/pages/event/HeatmapTabs";
+import { RsvpPanel } from "../../components/ui/pages/event/RsvpPanel";
 import { ShareEventDialog } from "../../components/ui/pages/event/ShareEventDialog";
 import { TripVotes } from "../../components/ui/pages/event/TripVotes";
 import { ShareLinkPanel } from "../../components/ui/ShareLinkPanel";
@@ -126,12 +128,16 @@ function RouteComponent() {
 						{event.details.description}
 					</p>
 				)}
+				<EventPlace location={event.details.location} onlineUrl={event.details.onlineUrl} />
 				{event.details.confirmedStart && event.details.confirmedEnd && (
 					<ConfirmedTime
 						confirmedStart={event.details.confirmedStart}
 						confirmedEnd={event.details.confirmedEnd}
 						eventTimezone={event.details.timezone ?? "UTC"}
 					/>
+				)}
+				{event.details.confirmedStart && (
+					<RsvpPanel shortId={shortId} users={event.summary.users ?? []} meId={me?.id} />
 				)}
 				{event.details.timeRoundDate && (
 					<div
@@ -169,6 +175,8 @@ function RouteComponent() {
 				description={event.details.description ?? ""}
 				answerBy={event.details.answerBy}
 				timezone={event.details.timezone ?? "UTC"}
+				location={event.details.location ?? ""}
+				onlineUrl={event.details.onlineUrl ?? ""}
 				open={isEditOpen}
 				onOpenChange={setIsEditOpen}
 			/>

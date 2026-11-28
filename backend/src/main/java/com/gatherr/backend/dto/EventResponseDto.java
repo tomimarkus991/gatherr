@@ -4,6 +4,7 @@ import com.gatherr.backend.model.Event;
 import com.gatherr.backend.model.RangeDetail;
 import com.gatherr.backend.model.enums.EventRound;
 import com.gatherr.backend.model.enums.EventType;
+import com.gatherr.backend.model.enums.Rsvp;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -29,9 +30,17 @@ public record EventResponseDto(
         List<String> dateTimes,
         Map<String, RangeDetail> rangeDetails,
         LocalDate answerBy,
-        OffsetDateTime createdAt
+        String location,
+        String onlineUrl,
+        OffsetDateTime createdAt,
+        /** The signed-in user's RSVP; set only in {@code GET /events/mine}. */
+        Rsvp myRsvp
 ) {
     public static EventResponseDto from(Event event) {
+        return from(event, null);
+    }
+
+    public static EventResponseDto from(Event event, Rsvp myRsvp) {
         int respondedCount = event.getEventUsers() == null ? 0 : (int) event.getEventUsers().stream()
                 .filter(eu -> !eu.getAvailable().isEmpty() || !eu.getNotAvailable().isEmpty())
                 .count();
@@ -56,7 +65,10 @@ public record EventResponseDto(
                 event.getDateTimes(),
                 event.getRangeDetails(),
                 event.getAnswerBy(),
-                event.getCreatedAt()
+                event.getLocation(),
+                event.getOnlineUrl(),
+                event.getCreatedAt(),
+                myRsvp
         );
     }
 }

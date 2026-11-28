@@ -110,7 +110,8 @@ public class AvailabilityService {
             users.add(new EventUserDto(
                     new EventUserDto.UserInfo(u.getId(), u.getName(), u.getProfilePicture()),
                     available,
-                    notAvailable
+                    notAvailable,
+                    eu.getRsvp()
             ));
 
             ZoneId userZone = eu.getTimezone() != null ? ZoneId.of(eu.getTimezone()) : eventZone;

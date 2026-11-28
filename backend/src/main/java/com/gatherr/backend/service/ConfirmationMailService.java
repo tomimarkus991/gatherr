@@ -38,15 +38,18 @@ public class ConfirmationMailService {
     private final JavaMailSender mailSender;
     private final String mailHost;
     private final String from;
+    private final String frontendUrl;
 
     public ConfirmationMailService(
             Optional<JavaMailSender> mailSender,
             @Value("${spring.mail.host:}") String mailHost,
-            @Value("${app.mail.from:}") String from
+            @Value("${app.mail.from:}") String from,
+            @Value("${app.frontend.url}") String frontendUrl
     ) {
         this.mailSender = mailSender.orElse(null);
         this.mailHost = mailHost;
         this.from = from;
+        this.frontendUrl = frontendUrl;
     }
 
     public void sendConfirmation(Event event, ConfirmedSlot slot, List<User> recipients, Instant dtstamp) {
@@ -60,6 +63,7 @@ public class ConfirmationMailService {
         String subject = "Confirmed: " + event.getName();
         String when = describeWhen(slot);
         String organiserName = event.getCreator().getName();
+        String link = frontendUrl.replaceAll("/+$", "") + "/e/" + event.getShortId();
 
         for (User recipient : recipients) {
             try {
@@ -70,7 +74,7 @@ public class ConfirmationMailService {
                 }
                 helper.setTo(recipient.getEmail());
                 helper.setSubject(subject);
-                helper.setText(body(recipient.getName(), event.getName(), when, organiserName));
+                helper.setText(body(recipient.getName(), event, when, organiserName, link));
                 helper.addAttachment(ICS_FILE_NAME,
                         new ByteArrayResource(ics.getBytes(StandardCharsets.UTF_8)),
                         "text/calendar; charset=UTF-8; method=PUBLISH");
@@ -102,12 +106,17 @@ public class ConfirmationMailService {
                 + " – " + DAY.format(slot.end()) + ", " + TIME.format(slot.end()) + zone;
     }
 
-    private static String body(String recipientName, String eventName, String when, String organiserName) {
+    private static String body(String recipientName, Event event, String when, String organiserName,
+                               String link) {
+        String eventName = event.getName();
         return "Hi " + recipientName + ",\n\n"
                 + organiserName + " has confirmed the time for \"" + eventName + "\".\n\n"
                 + "Event: " + eventName + "\n"
                 + "When: " + when + "\n"
+                + (event.getLocation() != null ? "Where: " + event.getLocation() + "\n" : "")
+                + (event.getOnlineUrl() != null ? "Join online: " + event.getOnlineUrl() + "\n" : "")
                 + "Organiser: " + organiserName + "\n\n"
+                + "Let them know if you're coming: " + link + "\n\n"
                 + "Open the attached " + ICS_FILE_NAME + " to add it to Google Calendar, Outlook or Apple Calendar.\n\n"
                 + "Gatherr\n";
     }

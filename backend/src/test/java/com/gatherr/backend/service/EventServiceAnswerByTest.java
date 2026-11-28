@@ -106,7 +106,7 @@ class EventServiceAnswerByTest {
         when(eventRepository.save(any(Event.class))).thenAnswer(inv -> inv.getArgument(0));
 
         EventResponseDto response = eventService.updateEvent(1L, SHORT_ID,
-                new UpdateEventDto(null, null, TALLINN_TODAY.plusDays(2), null));
+                new UpdateEventDto(null, null, TALLINN_TODAY.plusDays(2), null, null, null));
 
         assertThat(response.answerBy()).isEqualTo(TALLINN_TODAY.plusDays(2));
     }
@@ -116,7 +116,7 @@ class EventServiceAnswerByTest {
         when(eventRepository.findByShortIdAndIsDeletedFalse(SHORT_ID)).thenReturn(Optional.of(event));
 
         assertThatThrownBy(() -> eventService.updateEvent(1L, SHORT_ID,
-                new UpdateEventDto(null, null, TALLINN_TODAY.minusDays(1), null)))
+                new UpdateEventDto(null, null, TALLINN_TODAY.minusDays(1), null, null, null)))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("400");
         verify(eventRepository, never()).save(any());
@@ -129,7 +129,7 @@ class EventServiceAnswerByTest {
         when(eventRepository.save(any(Event.class))).thenAnswer(inv -> inv.getArgument(0));
 
         EventResponseDto response = eventService.updateEvent(1L, SHORT_ID,
-                new UpdateEventDto("New name", null, TALLINN_TODAY.minusDays(3), null));
+                new UpdateEventDto("New name", null, TALLINN_TODAY.minusDays(3), null, null, null));
 
         assertThat(response.name()).isEqualTo("New name");
         assertThat(response.answerBy()).isEqualTo(TALLINN_TODAY.minusDays(3));
@@ -142,7 +142,7 @@ class EventServiceAnswerByTest {
         when(eventRepository.save(any(Event.class))).thenAnswer(inv -> inv.getArgument(0));
 
         EventResponseDto response = eventService.updateEvent(1L, SHORT_ID,
-                new UpdateEventDto(null, null, null, true));
+                new UpdateEventDto(null, null, null, true, null, null));
 
         assertThat(response.answerBy()).isNull();
     }
@@ -153,7 +153,7 @@ class EventServiceAnswerByTest {
         when(eventRepository.findByShortIdAndIsDeletedFalse(SHORT_ID)).thenReturn(Optional.of(event));
         when(eventRepository.save(any(Event.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        EventResponseDto response = eventService.updateEvent(1L, SHORT_ID, new UpdateEventDto("x", null, null, null));
+        EventResponseDto response = eventService.updateEvent(1L, SHORT_ID, new UpdateEventDto("x", null, null, null, null, null));
 
         assertThat(response.answerBy()).isEqualTo(TALLINN_TODAY.plusDays(1));
     }

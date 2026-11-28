@@ -3,6 +3,7 @@ import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 import { HttpResponse, http } from "msw";
 import type { components } from "../api/types.gen";
 import { parseRangeKey } from "../lib/dateRange";
+import { isValidOnlineUrl } from "../lib/eventPlace";
 import { parseSlot, WEEKDAYS } from "../lib/timezone";
 import {
 	busyCalendarsFor,
@@ -19,6 +20,7 @@ import {
 import type {
 	Event,
 	EventUser,
+	Rsvp,
 	SummaryResponse,
 	SummarySlot,
 	SummaryUserResponse,
@@ -28,6 +30,7 @@ import type {
 type CalendarListDto = components["schemas"]["CalendarListDto"];
 type BusySlotsDto = components["schemas"]["BusySlotsDto"];
 type ConfirmEventDto = components["schemas"]["ConfirmEventDto"];
+type RsvpDto = components["schemas"]["RsvpDto"];
 type StartTimeRoundDto = components["schemas"]["StartTimeRoundDto"];
 
 const BASE = "/api/v1";
@@ -132,6 +135,24 @@ function confirmedRange(event: Event, slot: string): { start: string; end: strin
 /** Like Event.getRound(): TIME once a date is picked, DATE for a dates-only event, else none. */
 const roundOf = (event: Event) =>
 	event.timeRoundDate ? "TIME" : event.type === "SPECIFIC_DATES" ? "DATE" : undefined;
+
+/** Like EventPlace on the API: blank clears; a non-http(s) online link or a long location is a 400. */
+function placeFields(body: { location?: string | null; onlineUrl?: string | null }) {
+	const fields: Partial<Pick<Event, "location" | "onlineUrl">> = {};
+	if (body.location != null) {
+		const location = body.location.trim();
+		if (location.length > 200) return { error: "Location is longer than 200 characters" };
+		fields.location = location || undefined;
+	}
+	if (body.onlineUrl != null) {
+		const onlineUrl = body.onlineUrl.trim();
+		if (onlineUrl && !isValidOnlineUrl(onlineUrl)) {
+			return { error: "Online link must be an http or https URL" };
+		}
+		fields.onlineUrl = onlineUrl || undefined;
+	}
+	return { fields };
+}
 
 /** The API returns the creator as `creatorId` (EventResponseDto), not the nested user. */
 const toEventDto = (event: Event) => ({
@@ -264,9 +285,11 @@ export const handlers = [
 			EVENT_USERS.filter(eu => eu.user.id === activeUser.id).map(eu => eu.event.id),
 		);
 		// Like EventService.getMyEvents(): newest first
+		const myRsvp = (event: Event) =>
+			EVENT_USERS.find(eu => eu.event.id === event.id && eu.user.id === activeUser.id)?.rsvp;
 		const mine = EVENTS.filter(e => myEventIds.has(e.id) && !e.isDeleted)
 			.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-			.map(toEventDto);
+			.map(event => ({ ...toEventDto(event), myRsvp: myRsvp(event) }));
 		return HttpResponse.json(mine);
 	}),
 	// ── GET /events/:shortId/summary ──────────────────────
@@ -281,6 +304,7 @@ export const handlers = [
 			return {
 				available: user.available,
 				notAvailable: user.notAvailable,
+				rsvp: user.rsvp,
 				user: {
 					id: user.user.id,
 					name: user.user.name,
@@ -385,7 +409,32 @@ export const handlers = [
 			confirmedEnd: range.end,
 			updatedAt: now,
 		});
+		// Like EventService.confirmEvent: RSVPs (re)start as Going for a Yes to this slot, else no answer.
+		for (const answer of EVENT_USERS.filter(eu => eu.event.shortId === event.shortId)) {
+			answer.rsvp = answer.available.includes(slot) ? "GOING" : undefined;
+		}
 		return HttpResponse.json(event);
+	}),
+
+	// ── PUT /events/:shortId/rsvp ─────────────────────────
+	// Like EventService.rsvp: 409 before a time is confirmed; a non-participant joins with empty answers.
+	http.put(`${BASE}/events/:shortId/rsvp`, async ({ params, request }) => {
+		const event = EVENTS.find(e => e.shortId === params.shortId && !e.isDeleted);
+		if (!event) return new HttpResponse(null, { status: 404 });
+		if (!event.confirmedStart) return new HttpResponse(null, { status: 409 });
+		const { rsvp } = (await request.json()) as RsvpDto;
+		let answer = EVENT_USERS.find(
+			eu => eu.event.shortId === event.shortId && eu.user.id === activeUser.id,
+		);
+		if (!answer) {
+			answer = makeEventUser(EVENT_USERS.length + 1, event, activeUser, {
+				available: [],
+				notAvailable: [],
+			});
+			EVENT_USERS.push(answer);
+		}
+		answer.rsvp = rsvp satisfies Rsvp;
+		return new HttpResponse(null, { status: 200 });
 	}),
 
 	// ── POST /events/:shortId/time-round ──────────────────
@@ -433,6 +482,8 @@ export const handlers = [
 	// ── POST /events ──────────────────────────────────────────────────────────
 	http.post(`${BASE}/events`, async ({ request }) => {
 		const body = (await request.json()) as Partial<Event>;
+		const place = placeFields(body);
+		if (place.error) return HttpResponse.json({ error: place.error }, { status: 400 });
 		const newEvent: Event = {
 			id: EVENTS.length + 1,
 			name: body.name ?? "New Event",
@@ -445,6 +496,7 @@ export const handlers = [
 			timezone: body.timezone ?? ME.timezone,
 			rangeDetails: body.rangeDetails,
 			answerBy: body.answerBy,
+			...place.fields,
 			isDeleted: false,
 			respondedCount: 0,
 			createdAt: new Date().toISOString(),
@@ -471,10 +523,13 @@ export const handlers = [
 	http.patch(`${BASE}/events/:shortId`, async ({ params, request }) => {
 		const event = EVENTS.find(e => e.shortId === params.shortId && !e.isDeleted);
 		if (!event) return new HttpResponse(null, { status: 404 });
-		const { clearAnswerBy, ...body } = (await request.json()) as Partial<Event> & {
-			clearAnswerBy?: boolean;
-		};
-		Object.assign(event, body, { updatedAt: new Date().toISOString() });
+		const { clearAnswerBy, location, onlineUrl, ...body } =
+			(await request.json()) as Partial<Event> & {
+				clearAnswerBy?: boolean;
+			};
+		const place = placeFields({ location, onlineUrl });
+		if (place.error) return HttpResponse.json({ error: place.error }, { status: 400 });
+		Object.assign(event, body, place.fields, { updatedAt: new Date().toISOString() });
 		if (clearAnswerBy) event.answerBy = undefined;
 		return HttpResponse.json(toEventDto(event));
 	}),

@@ -2,6 +2,7 @@ package com.gatherr.backend.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import com.gatherr.backend.model.enums.Rsvp;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -54,6 +55,11 @@ public class EventUser {
     /** When this participant got the answer-deadline reminder; at most one per event (issue #152). */
     @Column(name = "reminded_at")
     private OffsetDateTime remindedAt;
+
+    /** Final answer once a time is confirmed (issue #153); null means no answer yet. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "rsvp")
+    private Rsvp rsvp;
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)

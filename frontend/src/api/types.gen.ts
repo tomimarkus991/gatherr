@@ -20,6 +20,22 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	"/events/{shortId}/rsvp": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put: operations["rsvp"];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	"/events": {
 		parameters: {
 			query?: never;
@@ -272,6 +288,8 @@ export interface components {
 			};
 			/** Format: date */
 			answerBy?: string;
+			location?: string;
+			onlineUrl?: string;
 		};
 		RangeDetail: {
 			label?: string;
@@ -318,6 +336,10 @@ export interface components {
 			answerBy?: string;
 			/** Format: date-time */
 			createdAt?: string;
+			location?: string;
+			onlineUrl?: string;
+			/** @enum {string} */
+			myRsvp?: "GOING" | "NOT_GOING";
 		};
 		StartTimeRoundDto: {
 			date: string;
@@ -363,6 +385,8 @@ export interface components {
 			/** Format: date */
 			answerBy?: string;
 			clearAnswerBy?: boolean;
+			location?: string;
+			onlineUrl?: string;
 		};
 		CalendarListDto: {
 			calendars?: components["schemas"]["CalendarSummaryDto"][];
@@ -389,6 +413,8 @@ export interface components {
 			user?: components["schemas"]["UserInfo"];
 			available?: string[];
 			notAvailable?: string[];
+			/** @enum {string} */
+			rsvp?: "GOING" | "NOT_GOING";
 		};
 		SlotSummaryDto: {
 			slot?: string;
@@ -418,6 +444,10 @@ export interface components {
 		BusySlotsDto: {
 			busySlots?: string[];
 			busyDetails?: components["schemas"]["BusySlotDetailDto"][];
+		};
+		RsvpDto: {
+			/** @enum {string} */
+			rsvp: "GOING" | "NOT_GOING";
 		};
 	};
 	responses: never;
@@ -462,6 +492,30 @@ export interface operations {
 			cookie?: never;
 		};
 		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	rsvp: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				shortId: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				"application/json": components["schemas"]["RsvpDto"];
+			};
+		};
 		responses: {
 			/** @description OK */
 			200: {

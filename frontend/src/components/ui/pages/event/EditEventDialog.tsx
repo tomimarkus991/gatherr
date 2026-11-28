@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useId, useState } from "react";
 import { useUpdateEvent } from "../../../../hooks/mutation/useUpdateEvent";
 import { todayIn } from "../../../../lib/answerBy";
+import { isValidOnlineUrl, MAX_LOCATION_LENGTH } from "../../../../lib/eventPlace";
 import { m } from "../../../../paraglide/messages";
 import { Button } from "../../button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../dialog";
@@ -15,6 +16,8 @@ interface Props {
 	/** "yyyy-MM-dd", unset without a deadline. */
 	answerBy?: string;
 	timezone: string;
+	location: string;
+	onlineUrl: string;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 }
@@ -25,6 +28,8 @@ export const EditEventDialog = ({
 	description,
 	answerBy,
 	timezone,
+	location,
+	onlineUrl,
 	open,
 	onOpenChange,
 }: Props) => {
@@ -32,8 +37,13 @@ export const EditEventDialog = ({
 	const nameId = useId();
 	const descriptionId = useId();
 	const answerById = useId();
+	const locationId = useId();
+	const onlineUrlId = useId();
 	const [draftName, setDraftName] = useState(name);
 	const [draftDescription, setDraftDescription] = useState(description);
+	const [draftLocation, setDraftLocation] = useState(location);
+	const [draftOnlineUrl, setDraftOnlineUrl] = useState(onlineUrl);
+	const onlineUrlInvalid = !isValidOnlineUrl(draftOnlineUrl);
 	const [draftAnswerBy, setDraftAnswerBy] = useState(answerBy ?? "");
 	// Today or later; a deadline that has already passed can be kept as it is.
 	const today = todayIn(timezone);
@@ -45,8 +55,10 @@ export const EditEventDialog = ({
 			setDraftName(name);
 			setDraftDescription(description);
 			setDraftAnswerBy(answerBy ?? "");
+			setDraftLocation(location);
+			setDraftOnlineUrl(onlineUrl);
 		}
-	}, [open, name, description, answerBy]);
+	}, [open, name, description, answerBy, location, onlineUrl]);
 
 	const handleSubmit = (e: FormEvent) => {
 		e.preventDefault();
@@ -62,6 +74,9 @@ export const EditEventDialog = ({
 						: answerBy
 							? { clearAnswerBy: true }
 							: {}),
+					// Blank clears the field on the API.
+					location: draftLocation.trim(),
+					onlineUrl: draftOnlineUrl.trim(),
 				},
 			},
 			{ onSuccess: () => onOpenChange(false) },
@@ -107,7 +122,37 @@ export const EditEventDialog = ({
 							onChange={e => setDraftAnswerBy(e.target.value)}
 						/>
 					</div>
-					<Button type="submit" size="sm" disabled={isPending || !draftName.trim()}>
+					<div className="flex flex-col gap-2">
+						<Label htmlFor={locationId}>{m.event_location_label()}</Label>
+						<Input
+							id={locationId}
+							value={draftLocation}
+							maxLength={MAX_LOCATION_LENGTH}
+							placeholder={m.event_location_placeholder()}
+							onChange={e => setDraftLocation(e.target.value)}
+						/>
+					</div>
+					<div className="flex flex-col gap-2">
+						<Label htmlFor={onlineUrlId}>{m.event_online_url_label()}</Label>
+						<Input
+							id={onlineUrlId}
+							type="url"
+							inputMode="url"
+							value={draftOnlineUrl}
+							maxLength={2000}
+							placeholder={m.event_online_url_placeholder()}
+							aria-invalid={onlineUrlInvalid || undefined}
+							onChange={e => setDraftOnlineUrl(e.target.value)}
+						/>
+						{onlineUrlInvalid && (
+							<p className="text-sm text-secondary">{m.event_online_url_invalid()}</p>
+						)}
+					</div>
+					<Button
+						type="submit"
+						size="sm"
+						disabled={isPending || !draftName.trim() || onlineUrlInvalid}
+					>
 						{m.event_save()}
 					</Button>
 				</form>
