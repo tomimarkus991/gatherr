@@ -105,6 +105,7 @@
       }
     }
   ],
+  "navbar_log_in": "Log in",
   "user_settings_sign_in_to_save": "Sign in to save your preferences",
   "create_event_calendar_date_disabled": "You cannot select a date in the past",
   "copy_link_copied": "Link copied!",
