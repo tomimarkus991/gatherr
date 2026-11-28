@@ -22,3 +22,11 @@ test("signed out shows a Log in button instead of the user menu; signed in shows
 	await signOutFromUserMenu(page);
 	await expect(logIn).toBeVisible();
 });
+
+test("the Log in button keeps clear of the wordmark at phone width (375px)", async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 700 });
+	await page.goto("/");
+	const wordmark = await page.getByRole("link", { name: "Gatherr home" }).boundingBox();
+	const logIn = await page.getByRole("button", { name: "Log in", exact: true }).boundingBox();
+	expect(wordmark && logIn && logIn.x - (wordmark.x + wordmark.width)).toBeGreaterThanOrEqual(32);
+});
