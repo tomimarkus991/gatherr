@@ -20,6 +20,7 @@ import {
 import type {
 	Event,
 	EventUser,
+	Rsvp,
 	SummaryResponse,
 	SummarySlot,
 	SummaryUserResponse,
@@ -29,6 +30,7 @@ import type {
 type CalendarListDto = components["schemas"]["CalendarListDto"];
 type BusySlotsDto = components["schemas"]["BusySlotsDto"];
 type ConfirmEventDto = components["schemas"]["ConfirmEventDto"];
+type RsvpDto = components["schemas"]["RsvpDto"];
 type StartTimeRoundDto = components["schemas"]["StartTimeRoundDto"];
 
 const BASE = "/api/v1";
@@ -278,9 +280,11 @@ export const handlers = [
 			EVENT_USERS.filter(eu => eu.user.id === activeUser.id).map(eu => eu.event.id),
 		);
 		// Like EventService.getMyEvents(): newest first
+		const myRsvp = (event: Event) =>
+			EVENT_USERS.find(eu => eu.event.id === event.id && eu.user.id === activeUser.id)?.rsvp;
 		const mine = EVENTS.filter(e => myEventIds.has(e.id) && !e.isDeleted)
 			.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-			.map(toEventDto);
+			.map(event => ({ ...toEventDto(event), myRsvp: myRsvp(event) }));
 		return HttpResponse.json(mine);
 	}),
 	// ── GET /events/:shortId/summary ──────────────────────
@@ -295,6 +299,7 @@ export const handlers = [
 			return {
 				available: user.available,
 				notAvailable: user.notAvailable,
+				rsvp: user.rsvp,
 				user: {
 					id: user.user.id,
 					name: user.user.name,
@@ -399,7 +404,32 @@ export const handlers = [
 			confirmedEnd: range.end,
 			updatedAt: now,
 		});
+		// Like EventService.confirmEvent: RSVPs (re)start as Going for a Yes to this slot, else no answer.
+		for (const answer of EVENT_USERS.filter(eu => eu.event.shortId === event.shortId)) {
+			answer.rsvp = answer.available.includes(slot) ? "GOING" : undefined;
+		}
 		return HttpResponse.json(event);
+	}),
+
+	// ── PUT /events/:shortId/rsvp ─────────────────────────
+	// Like EventService.rsvp: 409 before a time is confirmed; a non-participant joins with empty answers.
+	http.put(`${BASE}/events/:shortId/rsvp`, async ({ params, request }) => {
+		const event = EVENTS.find(e => e.shortId === params.shortId && !e.isDeleted);
+		if (!event) return new HttpResponse(null, { status: 404 });
+		if (!event.confirmedStart) return new HttpResponse(null, { status: 409 });
+		const { rsvp } = (await request.json()) as RsvpDto;
+		let answer = EVENT_USERS.find(
+			eu => eu.event.shortId === event.shortId && eu.user.id === activeUser.id,
+		);
+		if (!answer) {
+			answer = makeEventUser(EVENT_USERS.length + 1, event, activeUser, {
+				available: [],
+				notAvailable: [],
+			});
+			EVENT_USERS.push(answer);
+		}
+		answer.rsvp = rsvp satisfies Rsvp;
+		return new HttpResponse(null, { status: 200 });
 	}),
 
 	// ── POST /events/:shortId/time-round ──────────────────

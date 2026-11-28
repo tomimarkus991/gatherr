@@ -62,10 +62,14 @@ export interface SummarySlot {
 	users: SummarySlotUser[];
 }
 
+/** Final answer once a time is confirmed (issue #153); unset means no answer yet. */
+export type Rsvp = "GOING" | "NOT_GOING";
+
 export interface SummaryUserResponse {
 	user: Pick<User, "id" | "name" | "profilePicture">;
 	available: string[];
 	notAvailable: string[];
+	rsvp?: Rsvp;
 }
 
 export interface SummaryResponse {
@@ -84,6 +88,7 @@ export interface EventUser {
 	/** Date-round answers, kept when the time round starts. */
 	dateAvailable?: string[];
 	dateNotAvailable?: string[];
+	rsvp?: Rsvp;
 	createdAt: string; // ISO 8601
 	updatedAt: string; // ISO 8601
 }

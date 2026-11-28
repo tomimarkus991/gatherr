@@ -61,22 +61,20 @@ export async function chooseGoogleAccount(page: Page, userId: number) {
 	}, userId);
 }
 
-/** Opens the user menu and clicks "Continue with Google". */
+/** Clicks the navbar Log in button (stubbed Google sign-in). */
 export async function signInFromUserMenu(page: Page) {
-	await userMenu(page).click();
-	await page.getByRole("dialog").getByRole("button", { name: "Continue with Google" }).click();
+	await page.getByRole("button", { name: "Log in", exact: true }).click();
 	await expect(userMenu(page).locator("svg.lucide-user-round-check")).toBeVisible();
-	await page.keyboard.press("Escape");
 }
 
 /** Opens the user menu and clicks "Sign out". */
 export async function signOutFromUserMenu(page: Page) {
 	await userMenu(page).click();
 	await page.getByRole("dialog").getByRole("button", { name: "Sign out" }).click();
-	await expect(userMenu(page).locator("svg.lucide-user-round")).toBeVisible();
+	await expect(page.getByRole("button", { name: "Log in", exact: true })).toBeVisible();
 	await page.keyboard.press("Escape");
 }
 
-/** The user menu button (top right): a person icon, with a check mark when signed in. */
+/** The signed-in user menu button (top right): a person icon with a check mark. */
 const userMenu = (page: Page) =>
-	page.locator("button:has(svg.lucide-user-round, svg.lucide-user-round-check)");
+	page.locator("button:has(svg.lucide-user-round-check)");

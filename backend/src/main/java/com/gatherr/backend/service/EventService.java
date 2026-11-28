@@ -3,6 +3,7 @@ package com.gatherr.backend.service;
 import com.gatherr.backend.dto.ConfirmEventDto;
 import com.gatherr.backend.dto.CreateEventDto;
 import com.gatherr.backend.dto.EventResponseDto;
+import com.gatherr.backend.dto.RsvpDto;
 import com.gatherr.backend.dto.StartTimeRoundDto;
 import com.gatherr.backend.dto.UpdateEventDto;
 import com.gatherr.backend.model.Event;
@@ -11,6 +12,7 @@ import com.gatherr.backend.model.RangeDetail;
 import com.gatherr.backend.model.User;
 import com.gatherr.backend.model.enums.EventRound;
 import com.gatherr.backend.model.enums.EventType;
+import com.gatherr.backend.model.enums.Rsvp;
 import com.gatherr.backend.repository.EventRepository;
 import com.gatherr.backend.repository.EventUserRepository;
 import com.gatherr.backend.repository.UserRepository;
@@ -119,7 +121,7 @@ public class EventService {
     public List<EventResponseDto> getMyEvents(Long userId) {
         return eventUserRepository.findByUserIdAndEvent_IsDeletedFalse(userId)
             .stream()
-            .map(eventUser -> EventResponseDto.from(eventUser.getEvent()))
+            .map(eventUser -> EventResponseDto.from(eventUser.getEvent(), eventUser.getRsvp()))
             // Newest first; rows without a creation time go last
             .sorted(Comparator.comparing(EventResponseDto::createdAt,
                     Comparator.nullsLast(Comparator.reverseOrder())))
@@ -212,12 +214,45 @@ public class EventService {
         event.setConfirmedEnd(slot.end().toOffsetDateTime());
         Event savedEvent = eventRepository.save(event);
 
-        List<User> participants = eventUserRepository.findByEventShortId(shortId).stream()
+        // RSVPs start (or, on a re-confirm, restart) from availability: Yes to this slot means going.
+        List<EventUser> answers = eventUserRepository.findByEventShortId(shortId);
+        for (EventUser answer : answers) {
+            boolean saidYes = answer.getAvailable() != null && answer.getAvailable().contains(dto.slot());
+            answer.setRsvp(saidYes ? Rsvp.GOING : null);
+        }
+        eventUserRepository.saveAll(answers);
+
+        List<User> participants = answers.stream()
                 .map(EventUser::getUser)
                 .toList();
         confirmationMailService.sendConfirmation(savedEvent, slot, participants, now);
 
         return EventResponseDto.from(savedEvent);
+    }
+
+    /**
+     * Stores the signed-in user's final answer for a confirmed event (issue #153). A signed-in user
+     * who never answered the availability becomes a participant with empty answers.
+     */
+    @Transactional
+    public void rsvp(Long userId, String shortId, RsvpDto dto) {
+        Event event = findActiveEventByShortId(shortId);
+        if (event.getConfirmedStart() == null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The event has no confirmed time yet");
+        }
+        EventUser answer = eventUserRepository.findByEventShortIdAndUserId(shortId, userId)
+                .orElseGet(() -> {
+                    User user = userRepository.findById(userId)
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+                    return EventUser.builder()
+                            .event(event)
+                            .user(user)
+                            .available(new ArrayList<>())
+                            .notAvailable(new ArrayList<>())
+                            .build();
+                });
+        answer.setRsvp(dto.rsvp());
+        eventUserRepository.save(answer);
     }
 
     /**

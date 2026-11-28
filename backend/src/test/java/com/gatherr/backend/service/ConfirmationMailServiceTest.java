@@ -71,7 +71,7 @@ class ConfirmationMailServiceTest {
     private ConfirmationMailService serviceWithSender() {
         lenient().when(mailSender.createMimeMessage())
                 .thenAnswer(inv -> new MimeMessage(Session.getInstance(new Properties())));
-        return new ConfirmationMailService(Optional.of(mailSender), "smtp.example.com", FROM);
+        return new ConfirmationMailService(Optional.of(mailSender), "smtp.example.com", FROM, "https://gatherr.example/");
     }
 
     @Test
@@ -100,7 +100,8 @@ class ConfirmationMailServiceTest {
         assertThat(bodyText)
                 .contains("Team lunch")
                 .contains("Tuesday, 31 March 2026, 09:00–09:30 (Europe/Tallinn)")
-                .contains("Olivia Organiser");
+                .contains("Olivia Organiser")
+                .contains("Let them know if you're coming: https://gatherr.example/e/happy-blue-fox-123456");
 
         Part attachment = partNamed(parts, "invite.ics");
         assertThat(attachment.getContentType()).startsWith("text/calendar");
@@ -181,7 +182,7 @@ class ConfirmationMailServiceTest {
 
     @Test
     void noMailSender_logsMailDisabled_andSkips(CapturedOutput output) {
-        ConfirmationMailService service = new ConfirmationMailService(Optional.empty(), "", FROM);
+        ConfirmationMailService service = new ConfirmationMailService(Optional.empty(), "", FROM, "https://gatherr.example/");
 
         assertThatCode(() -> service.sendConfirmation(event, slot, List.of(participant), NOW))
                 .doesNotThrowAnyException();
@@ -191,7 +192,7 @@ class ConfirmationMailServiceTest {
 
     @Test
     void blankHost_logsMailDisabled_andSkips(CapturedOutput output) {
-        ConfirmationMailService service = new ConfirmationMailService(Optional.of(mailSender), "  ", FROM);
+        ConfirmationMailService service = new ConfirmationMailService(Optional.of(mailSender), "  ", FROM, "https://gatherr.example/");
 
         service.sendConfirmation(event, slot, List.of(participant), NOW);
 

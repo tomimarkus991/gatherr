@@ -368,3 +368,15 @@ databaseChangeLog:
               - column:
                   name: online_url
                   type: TEXT
+
+  # 14. FINAL RSVP ONCE A TIME IS CONFIRMED: GOING / NOT_GOING, NULL = NO ANSWER (issue #153)
+  - changeSet:
+      id: 014-add-rsvp
+      author: gatherr
+      changes:
+        - addColumn:
+            tableName: event_user
+            columns:
+              - column:
+                  name: rsvp
+                  type: VARCHAR(20)

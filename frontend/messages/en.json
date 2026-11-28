@@ -83,6 +83,8 @@
   "home_event_status_decided": "Decided",
   "home_event_status_picking_time": "Picking a time",
   "home_event_status_open": "Open",
+  "home_event_rsvp_going": "You're going",
+  "home_event_rsvp_not_going": "You can't go",
   "home_total_events": [
     {
       "declarations": ["input count", "local countPlural = count: plural", "local countFormatted = count: number"],
@@ -103,6 +105,7 @@
       }
     }
   ],
+  "navbar_log_in": "Log in",
   "user_settings_sign_in_to_save": "Sign in to save your preferences",
   "create_event_calendar_date_disabled": "You cannot select a date in the past",
   "copy_link_copied": "Link copied!",
@@ -171,6 +174,12 @@
   "event_confirm_failed": "Couldn't confirm this time. Try again.",
   "event_confirmed_title": "Final time",
   "event_confirmed_all_day": "all day",
+  "event_rsvp_question": "Are you coming?",
+  "event_rsvp_going": "Going",
+  "event_rsvp_not_going": "Can't go",
+  "event_rsvp_going_list": "Going ({count})",
+  "event_rsvp_not_going_list": "Can't go ({count})",
+  "event_rsvp_no_answer_list": "No answer yet ({count})",
   "blocked_slot_busy": "Busy in your calendar",
   "blocked_slot_tooltip": "Busy in {calendars} · {time}",
   "blocked_slot_confirm_text": "You're busy here ({calendars}, {time}). Mark yourself available anyway?",

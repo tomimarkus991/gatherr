@@ -37,24 +37,42 @@ const STATUS = {
 	open: { icon: CircleDotIcon, label: () => m.home_event_status_open(), color: "text-info" },
 } satisfies Record<EventStatus, { icon: typeof ClockIcon; label: () => string; color: string }>;
 
-/** Status chip, creation date and location, e.g. "Decided · Created Nov 12 · Kadriorg park". */
+const RSVP = {
+	GOING: () => m.home_event_rsvp_going(),
+	NOT_GOING: () => m.home_event_rsvp_not_going(),
+};
+
+/** Status chip, your RSVP once decided, creation date and location, e.g. "Decided · You're going · Created Nov 12 · Kadriorg park". */
 const EventMeta = ({
 	status,
 	createdAt,
+	rsvp,
 	location,
 }: {
 	status: EventStatus;
 	createdAt?: string;
+	rsvp?: keyof typeof RSVP;
 	location?: string;
 }) => {
 	const { icon: Icon, label, color } = STATUS[status];
 	const created = formatCreatedDate(createdAt, getLocale());
+	const rsvpLabel = status === "decided" && rsvp ? RSVP[rsvp]() : null;
 	return (
 		<p className="flex items-center gap-1.5 text-xs mt-1" data-testid="event-meta">
 			<span className={cn("flex items-center gap-1 font-semibold", color)}>
 				<Icon className="size-3.5" aria-hidden />
 				{label()}
 			</span>
+			{rsvpLabel && (
+				<>
+					<span className="text-info" aria-hidden>
+						·
+					</span>
+					<span className="text-content" data-testid="event-rsvp">
+						{rsvpLabel}
+					</span>
+				</>
+			)}
 			{created && (
 				<>
 					<span className="text-info" aria-hidden>
@@ -113,6 +131,7 @@ export const MyEvents = () => {
 										<EventMeta
 											status={eventStatus(event)}
 											createdAt={event.createdAt}
+											rsvp={event.myRsvp}
 											location={event.location}
 										/>
 									</div>

@@ -3,6 +3,7 @@ package com.gatherr.backend.controller;
 import com.gatherr.backend.dto.ConfirmEventDto;
 import com.gatherr.backend.dto.CreateEventDto;
 import com.gatherr.backend.dto.EventResponseDto;
+import com.gatherr.backend.dto.RsvpDto;
 import com.gatherr.backend.dto.StartTimeRoundDto;
 import com.gatherr.backend.dto.UpdateEventDto;
 import com.gatherr.backend.service.EventService;
@@ -71,6 +72,17 @@ public class EventController {
         Long userId = JwtUtils.extractUserId(jwt);
         EventResponseDto confirmedEvent = eventService.confirmEvent(userId, shortId, confirmEventDto);
         return ResponseEntity.ok(confirmedEvent);
+    }
+
+    @PutMapping("/{shortId}/rsvp")
+    public ResponseEntity<Void> rsvp(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable String shortId,
+            @Valid @RequestBody RsvpDto rsvpDto
+    ) {
+        Long userId = JwtUtils.extractUserId(jwt);
+        eventService.rsvp(userId, shortId, rsvpDto);
+        return ResponseEntity.ok().build();
     }
 
     @PostMapping("/{shortId}/time-round")

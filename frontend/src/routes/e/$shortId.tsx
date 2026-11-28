@@ -15,6 +15,7 @@ import { DayVotes } from "../../components/ui/pages/event/DayVotes";
 import { EditEventDialog } from "../../components/ui/pages/event/EditEventDialog";
 import { EventPlace } from "../../components/ui/pages/event/EventPlace";
 import { HeatmapTabs } from "../../components/ui/pages/event/HeatmapTabs";
+import { RsvpPanel } from "../../components/ui/pages/event/RsvpPanel";
 import { ShareEventDialog } from "../../components/ui/pages/event/ShareEventDialog";
 import { TripVotes } from "../../components/ui/pages/event/TripVotes";
 import { ShareLinkPanel } from "../../components/ui/ShareLinkPanel";
@@ -110,6 +111,9 @@ function RouteComponent() {
 						confirmedEnd={event.details.confirmedEnd}
 						eventTimezone={event.details.timezone ?? "UTC"}
 					/>
+				)}
+				{event.details.confirmedStart && (
+					<RsvpPanel shortId={shortId} users={event.summary.users ?? []} meId={me?.id} />
 				)}
 				{event.details.timeRoundDate && (
 					<div
