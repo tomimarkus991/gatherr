@@ -28,6 +28,8 @@ public record EventResponseDto(
         LocalDate timeRoundDate,
         List<String> dateTimes,
         Map<String, RangeDetail> rangeDetails,
+        String location,
+        String onlineUrl,
         OffsetDateTime createdAt,
         /** The signed-in user's RSVP; set only in {@code GET /events/mine}. */
         Rsvp myRsvp
@@ -59,6 +61,8 @@ public record EventResponseDto(
                 event.getTimeRoundDate(),
                 event.getDateTimes(),
                 event.getRangeDetails(),
+                event.getLocation(),
+                event.getOnlineUrl(),
                 event.getCreatedAt(),
                 myRsvp
         );

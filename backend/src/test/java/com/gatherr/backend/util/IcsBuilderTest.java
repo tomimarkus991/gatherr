@@ -120,4 +120,33 @@ class IcsBuilderTest {
         String unfolded = ics.replace("\r\n ", "");
         assertThat(unfolded).contains("SUMMARY:" + "A".repeat(200) + "\r\n");
     }
+
+    @Test
+    void locationAndOnlineLink_goToLocationUrlAndDescription() {
+        event.setLocation("Kadriorg park, by the pond");
+        event.setOnlineUrl("https://meet.google.com/abc-defg-hij");
+        ConfirmedSlot slot = new ConfirmedSlot(
+                ZonedDateTime.of(2026, 3, 31, 9, 0, 0, 0, TALLINN),
+                ZonedDateTime.of(2026, 3, 31, 9, 30, 0, 0, TALLINN),
+                false);
+
+        String ics = IcsBuilder.build(event, slot, List.of(participant), DTSTAMP);
+
+        assertThat(ics)
+                .contains("\r\nSUMMARY:Team lunch\r\nLOCATION:Kadriorg park\\, by the pond\r\n")
+                .contains("\r\nURL:https://meet.google.com/abc-defg-hij\r\n")
+                .contains("\r\nDESCRIPTION:Join online: https://meet.google.com/abc-defg-hij\r\n");
+    }
+
+    @Test
+    void withoutLocationOrOnlineLink_hasNoLocationUrlOrDescription() {
+        ConfirmedSlot slot = new ConfirmedSlot(
+                ZonedDateTime.of(2026, 3, 31, 9, 0, 0, 0, TALLINN),
+                ZonedDateTime.of(2026, 3, 31, 9, 30, 0, 0, TALLINN),
+                false);
+
+        String ics = IcsBuilder.build(event, slot, List.of(participant), DTSTAMP);
+
+        assertThat(ics).doesNotContain("LOCATION:").doesNotContain("\r\nURL:").doesNotContain("DESCRIPTION:");
+    }
 }

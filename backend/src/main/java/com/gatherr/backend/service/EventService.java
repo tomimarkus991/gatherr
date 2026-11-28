@@ -18,6 +18,7 @@ import com.gatherr.backend.repository.EventUserRepository;
 import com.gatherr.backend.repository.UserRepository;
 import com.gatherr.backend.util.ConfirmedSlot;
 import com.gatherr.backend.util.SlotTimes;
+import com.gatherr.backend.util.EventPlace;
 import com.gatherr.backend.util.TripRanges;
 import com.gatherr.backend.util.WordConstants;
 import lombok.RequiredArgsConstructor;
@@ -80,6 +81,8 @@ public class EventService {
                 .shortId(generateUniqueShortId())
                 .timeIncrement(dto.getTimeIncrement())
                 .rangeDetails(rangeDetails)
+                .location(EventPlace.location(dto.getLocation()))
+                .onlineUrl(EventPlace.onlineUrl(dto.getOnlineUrl()))
                 .creator(creator)
                 .build();
         
@@ -149,6 +152,14 @@ public class EventService {
 
         if (dto.description() != null) {
             event.setDescription(dto.description());
+        }
+
+        if (dto.location() != null) {
+            event.setLocation(EventPlace.location(dto.location()));
+        }
+
+        if (dto.onlineUrl() != null) {
+            event.setOnlineUrl(EventPlace.onlineUrl(dto.onlineUrl()));
         }
     }
 

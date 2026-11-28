@@ -6,7 +6,7 @@ type EventResponseDto = components["schemas"]["EventResponseDto"];
 
 interface UpdateInput {
 	shortId: string;
-	data: Pick<EventResponseDto, "name" | "description">;
+	data: components["schemas"]["UpdateEventDto"];
 }
 
 const mutationFn = async ({ shortId, data }: UpdateInput): Promise<EventResponseDto> => {

@@ -269,10 +269,6 @@ export interface components {
 			notAvailable?: string[];
 			timezone?: string;
 		};
-		RsvpDto: {
-			/** @enum {string} */
-			rsvp: "GOING" | "NOT_GOING";
-		};
 		CreateEventDto: {
 			name: string;
 			description?: string;
@@ -290,6 +286,8 @@ export interface components {
 			rangeDetails?: {
 				[key: string]: components["schemas"]["RangeDetail"];
 			};
+			location?: string;
+			onlineUrl?: string;
 		};
 		RangeDetail: {
 			label?: string;
@@ -330,6 +328,8 @@ export interface components {
 			rangeDetails?: {
 				[key: string]: components["schemas"]["RangeDetail"];
 			};
+			location?: string;
+			onlineUrl?: string;
 			/** Format: date-time */
 			createdAt?: string;
 			/** @enum {string} */
@@ -376,6 +376,8 @@ export interface components {
 		UpdateEventDto: {
 			name?: string;
 			description?: string;
+			location?: string;
+			onlineUrl?: string;
 		};
 		CalendarListDto: {
 			calendars?: components["schemas"]["CalendarSummaryDto"][];
@@ -433,6 +435,10 @@ export interface components {
 		BusySlotsDto: {
 			busySlots?: string[];
 			busyDetails?: components["schemas"]["BusySlotDetailDto"][];
+		};
+		RsvpDto: {
+			/** @enum {string} */
+			rsvp: "GOING" | "NOT_GOING";
 		};
 	};
 	responses: never;

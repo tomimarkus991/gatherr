@@ -13,6 +13,7 @@ import { dateFnsLocale } from "../../components/ui/pages/create/calendar/Calenda
 import { ConfirmedTime } from "../../components/ui/pages/event/ConfirmedTime";
 import { DayVotes } from "../../components/ui/pages/event/DayVotes";
 import { EditEventDialog } from "../../components/ui/pages/event/EditEventDialog";
+import { EventPlace } from "../../components/ui/pages/event/EventPlace";
 import { HeatmapTabs } from "../../components/ui/pages/event/HeatmapTabs";
 import { RsvpPanel } from "../../components/ui/pages/event/RsvpPanel";
 import { ShareEventDialog } from "../../components/ui/pages/event/ShareEventDialog";
@@ -103,6 +104,7 @@ function RouteComponent() {
 						{event.details.description}
 					</p>
 				)}
+				<EventPlace location={event.details.location} onlineUrl={event.details.onlineUrl} />
 				{event.details.confirmedStart && event.details.confirmedEnd && (
 					<ConfirmedTime
 						confirmedStart={event.details.confirmedStart}
@@ -139,6 +141,8 @@ function RouteComponent() {
 				shortId={shortId}
 				name={event.details.name ?? ""}
 				description={event.details.description ?? ""}
+				location={event.details.location ?? ""}
+				onlineUrl={event.details.onlineUrl ?? ""}
 				open={isEditOpen}
 				onOpenChange={setIsEditOpen}
 			/>

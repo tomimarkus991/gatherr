@@ -42,6 +42,10 @@ export interface Event {
 	dateTimes?: string[];
 	/** Trip events: optional label and link per range key. */
 	rangeDetails?: Record<string, { label?: string; link?: string }>;
+	/** Free-text location, at most 200 characters (issue #151). */
+	location?: string;
+	/** http(s) link for joining online (issue #151). */
+	onlineUrl?: string;
 	createdAt: string; // ISO 8601
 	updatedAt: string; // ISO 8601
 }

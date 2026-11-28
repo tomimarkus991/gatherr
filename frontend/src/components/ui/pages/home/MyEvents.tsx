@@ -42,15 +42,17 @@ const RSVP = {
 	NOT_GOING: () => m.home_event_rsvp_not_going(),
 };
 
-/** Status chip, your RSVP once decided, and creation date, e.g. "Decided · You're going · Created Nov 12". */
+/** Status chip, your RSVP once decided, creation date and location, e.g. "Decided · You're going · Created Nov 12 · Kadriorg park". */
 const EventMeta = ({
 	status,
 	createdAt,
 	rsvp,
+	location,
 }: {
 	status: EventStatus;
 	createdAt?: string;
 	rsvp?: keyof typeof RSVP;
+	location?: string;
 }) => {
 	const { icon: Icon, label, color } = STATUS[status];
 	const created = formatCreatedDate(createdAt, getLocale());
@@ -77,6 +79,16 @@ const EventMeta = ({
 						·
 					</span>
 					<span className="text-info">{m.home_event_created({ date: created })}</span>
+				</>
+			)}
+			{location && (
+				<>
+					<span className="text-info" aria-hidden>
+						·
+					</span>
+					<span className="text-info truncate min-w-0" data-testid="event-meta-location">
+						{location}
+					</span>
 				</>
 			)}
 		</p>
@@ -109,7 +121,7 @@ export const MyEvents = () => {
 								className="bg-paint p-3 rounded-xl"
 							>
 								<div className="flex flex-row justify-between items-center">
-									<div className="flex flex-col">
+									<div className="flex flex-col min-w-0">
 										<p className="text-xl">{event.name}</p>
 										<p className="text-info text-sm">
 											{!event.respondedCount
@@ -120,6 +132,7 @@ export const MyEvents = () => {
 											status={eventStatus(event)}
 											createdAt={event.createdAt}
 											rsvp={event.myRsvp}
+											location={event.location}
 										/>
 									</div>
 

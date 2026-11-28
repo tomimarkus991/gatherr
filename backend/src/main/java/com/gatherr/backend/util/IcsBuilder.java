@@ -42,6 +42,13 @@ public final class IcsBuilder {
             lines.add("DTEND:" + UTC_DATE_TIME.format(slot.end().toInstant()));
         }
         lines.add("SUMMARY:" + escapeText(event.getName()));
+        if (event.getLocation() != null) {
+            lines.add("LOCATION:" + escapeText(event.getLocation()));
+        }
+        if (event.getOnlineUrl() != null) {
+            lines.add("URL:" + event.getOnlineUrl());
+            lines.add("DESCRIPTION:" + escapeText("Join online: " + event.getOnlineUrl()));
+        }
         User organiser = event.getCreator();
         lines.add("ORGANIZER;CN=" + paramValue(organiser.getName()) + ":mailto:" + organiser.getEmail());
         for (User attendee : attendees) {

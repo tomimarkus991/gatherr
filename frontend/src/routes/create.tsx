@@ -15,6 +15,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "../components/ui/dialog";
+import { Input } from "../components/ui/input";
 import { Navbar } from "../components/ui/navbar";
 import { ChooseEventTypeSlider } from "../components/ui/pages/create/ChooseEventTypeSlider";
 import { END_TIME, START_TIME, TimeSlider } from "../components/ui/pages/create/TimeSlider";
@@ -30,6 +31,7 @@ import {
 import { useCreateEvent } from "../hooks/mutation/useCreateEvent";
 import { useGoogleAuth } from "../hooks/mutation/useGoogleAuth";
 import { useGetMe } from "../hooks/query/useGetMe";
+import { isValidOnlineUrl, MAX_LOCATION_LENGTH } from "../lib/eventPlace";
 import { timeIncrementSlots } from "../lib/timeIncrementExample";
 import type { EventType } from "../mocks/types";
 import * as m from "../paraglide/messages";
@@ -52,6 +54,8 @@ interface Draft {
 	timeIncrement: number;
 	timezone: string;
 	tripRanges?: TripRange[];
+	location?: string;
+	onlineUrl?: string;
 }
 
 function loadDraft(): Draft | null {
@@ -110,6 +114,9 @@ function Create() {
 		draft?.eventType ?? "SPECIFIC_DATES_AND_TIMES",
 	);
 	const [tripRanges, setTripRanges] = useState<TripRange[]>(draft?.tripRanges ?? []);
+	const [location, setLocation] = useState(draft?.location ?? "");
+	const [onlineUrl, setOnlineUrl] = useState(draft?.onlineUrl ?? "");
+	const onlineUrlInvalid = !isValidOnlineUrl(onlineUrl);
 
 	useEffect(() => {
 		saveDraft({
@@ -121,6 +128,8 @@ function Create() {
 			timeIncrement,
 			timezone,
 			tripRanges,
+			location,
+			onlineUrl,
 		});
 	}, [
 		eventType,
@@ -131,6 +140,8 @@ function Create() {
 		timeIncrement,
 		timezone,
 		tripRanges,
+		location,
+		onlineUrl,
 	]);
 
 	const hasTimes = eventType === "SPECIFIC_DATES_AND_TIMES" || eventType === "WEEKDAYS_AND_TIMES";
@@ -207,6 +218,8 @@ function Create() {
 		timeIncrement,
 		timezone,
 		...(eventType === "DATE_RANGES" && { rangeDetails: rangeDetails() }),
+		...(location.trim() && { location: location.trim() }),
+		...(onlineUrl.trim() && { onlineUrl: onlineUrl.trim() }),
 	});
 
 	return (
@@ -243,6 +256,34 @@ function Create() {
 					</ScrollFadeIn>
 				)}
 			</div>
+
+			<ScrollFadeIn from="left" className="mt-16">
+				<ComponentExplainer title={m.create_place_title()} text={m.create_place_text()} />
+				<div className="flex flex-col gap-3 px-4">
+					<Input
+						value={location}
+						maxLength={MAX_LOCATION_LENGTH}
+						placeholder={m.event_location_placeholder()}
+						aria-label={m.event_location_label()}
+						className="text-base px-4 py-2"
+						onChange={e => setLocation(e.target.value)}
+					/>
+					<Input
+						type="url"
+						inputMode="url"
+						value={onlineUrl}
+						maxLength={2000}
+						placeholder={m.event_online_url_placeholder()}
+						aria-label={m.event_online_url_label()}
+						aria-invalid={onlineUrlInvalid || undefined}
+						className="text-base px-4 py-2"
+						onChange={e => setOnlineUrl(e.target.value)}
+					/>
+					{onlineUrlInvalid && (
+						<p className="text-sm text-secondary">{m.event_online_url_invalid()}</p>
+					)}
+				</div>
+			</ScrollFadeIn>
 
 			<ScrollFadeIn from="left" className="mt-16">
 				<Accordion
@@ -312,6 +353,7 @@ function Create() {
 				<Button
 					disabled={
 						!name.trim() ||
+						onlineUrlInvalid ||
 						((eventType === "SPECIFIC_DATES" || eventType === "SPECIFIC_DATES_AND_TIMES") &&
 							calendarSelectedDates.length === 0) ||
 						((eventType === "WEEKDAYS" || eventType === "WEEKDAYS_AND_TIMES") &&
