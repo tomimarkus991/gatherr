@@ -70,7 +70,7 @@ public class ConfirmationMailService {
                 }
                 helper.setTo(recipient.getEmail());
                 helper.setSubject(subject);
-                helper.setText(body(recipient.getName(), event.getName(), when, organiserName));
+                helper.setText(body(recipient.getName(), event, when, organiserName));
                 helper.addAttachment(ICS_FILE_NAME,
                         new ByteArrayResource(ics.getBytes(StandardCharsets.UTF_8)),
                         "text/calendar; charset=UTF-8; method=PUBLISH");
@@ -102,11 +102,14 @@ public class ConfirmationMailService {
                 + " – " + DAY.format(slot.end()) + ", " + TIME.format(slot.end()) + zone;
     }
 
-    private static String body(String recipientName, String eventName, String when, String organiserName) {
+    private static String body(String recipientName, Event event, String when, String organiserName) {
+        String eventName = event.getName();
         return "Hi " + recipientName + ",\n\n"
                 + organiserName + " has confirmed the time for \"" + eventName + "\".\n\n"
                 + "Event: " + eventName + "\n"
                 + "When: " + when + "\n"
+                + (event.getLocation() != null ? "Where: " + event.getLocation() + "\n" : "")
+                + (event.getOnlineUrl() != null ? "Join online: " + event.getOnlineUrl() + "\n" : "")
                 + "Organiser: " + organiserName + "\n\n"
                 + "Open the attached " + ICS_FILE_NAME + " to add it to Google Calendar, Outlook or Apple Calendar.\n\n"
                 + "Gatherr\n";

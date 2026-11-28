@@ -86,6 +86,14 @@ public class Event {
     @Column(name = "range_details", columnDefinition = "jsonb")
     private Map<String, RangeDetail> rangeDetails;
 
+    /** Where the event happens, free text (issue #151). */
+    @Column(length = 200)
+    private String location;
+
+    /** Meet, Zoom or Discord link for joining online; http or https only (issue #151). */
+    @Column(name = "online_url", columnDefinition = "text")
+    private String onlineUrl;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private OffsetDateTime createdAt;

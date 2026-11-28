@@ -32,4 +32,10 @@ public class CreateEventDto {
 
     /** Trip events only: optional label and link per range key in {@code times}. */
     private Map<String, RangeDetail> rangeDetails;
+
+    /** Optional, free text, at most 200 characters. */
+    private String location;
+
+    /** Optional http or https link for joining online. */
+    private String onlineUrl;
 }

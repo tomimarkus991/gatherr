@@ -27,6 +27,8 @@ public record EventResponseDto(
         LocalDate timeRoundDate,
         List<String> dateTimes,
         Map<String, RangeDetail> rangeDetails,
+        String location,
+        String onlineUrl,
         OffsetDateTime createdAt
 ) {
     public static EventResponseDto from(Event event) {
@@ -52,6 +54,8 @@ public record EventResponseDto(
                 event.getTimeRoundDate(),
                 event.getDateTimes(),
                 event.getRangeDetails(),
+                event.getLocation(),
+                event.getOnlineUrl(),
                 event.getCreatedAt()
         );
     }

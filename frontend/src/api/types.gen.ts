@@ -270,6 +270,8 @@ export interface components {
 			rangeDetails?: {
 				[key: string]: components["schemas"]["RangeDetail"];
 			};
+			location?: string;
+			onlineUrl?: string;
 		};
 		RangeDetail: {
 			label?: string;
@@ -310,6 +312,8 @@ export interface components {
 			rangeDetails?: {
 				[key: string]: components["schemas"]["RangeDetail"];
 			};
+			location?: string;
+			onlineUrl?: string;
 			/** Format: date-time */
 			createdAt?: string;
 		};
@@ -354,6 +358,8 @@ export interface components {
 		UpdateEventDto: {
 			name?: string;
 			description?: string;
+			location?: string;
+			onlineUrl?: string;
 		};
 		CalendarListDto: {
 			calendars?: components["schemas"]["CalendarSummaryDto"][];

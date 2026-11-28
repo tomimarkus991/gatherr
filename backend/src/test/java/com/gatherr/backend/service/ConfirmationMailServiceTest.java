@@ -112,6 +112,29 @@ class ConfirmationMailServiceTest {
     }
 
     @Test
+    void body_showsLocationAndOnlineLink_whenSet() throws Exception {
+        event.setLocation("Kadriorg park, by the pond");
+        event.setOnlineUrl("https://meet.google.com/abc-defg-hij");
+        ConfirmationMailService service = serviceWithSender();
+
+        service.sendConfirmation(event, slot, List.of(participant), NOW);
+
+        ArgumentCaptor<MimeMessage> captor = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(mailSender).send(captor.capture());
+        MimeMessage message = captor.getValue();
+        message.saveChanges();
+        List<Part> parts = new ArrayList<>();
+        collectParts(message, parts);
+        String bodyText = (String) partNamed(parts, null).getContent();
+        assertThat(bodyText)
+                .contains("Where: Kadriorg park, by the pond\n")
+                .contains("Join online: https://meet.google.com/abc-defg-hij\n");
+        assertThat(readAll(partNamed(parts, "invite.ics")))
+                .contains("\r\nLOCATION:Kadriorg park\\, by the pond\r\n")
+                .contains("\r\nURL:https://meet.google.com/abc-defg-hij\r\n");
+    }
+
+    @Test
     void allDayBody_saysAllDay() throws Exception {
         ConfirmationMailService service = serviceWithSender();
         ConfirmedSlot allDay = new ConfirmedSlot(

@@ -353,3 +353,18 @@ databaseChangeLog:
               - column:
                   name: range_details
                   type: JSONB
+
+  # 12. EVENT LOCATION AND ONLINE LINK (issue #151)
+  - changeSet:
+      id: 012-add-location
+      author: gatherr
+      changes:
+        - addColumn:
+            tableName: events
+            columns:
+              - column:
+                  name: location
+                  type: VARCHAR(200)
+              - column:
+                  name: online_url
+                  type: TEXT

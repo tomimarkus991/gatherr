@@ -37,8 +37,16 @@ const STATUS = {
 	open: { icon: CircleDotIcon, label: () => m.home_event_status_open(), color: "text-info" },
 } satisfies Record<EventStatus, { icon: typeof ClockIcon; label: () => string; color: string }>;
 
-/** Status chip plus creation date, e.g. "Decided · Created Nov 12". */
-const EventMeta = ({ status, createdAt }: { status: EventStatus; createdAt?: string }) => {
+/** Status chip, creation date and location, e.g. "Decided · Created Nov 12 · Kadriorg park". */
+const EventMeta = ({
+	status,
+	createdAt,
+	location,
+}: {
+	status: EventStatus;
+	createdAt?: string;
+	location?: string;
+}) => {
 	const { icon: Icon, label, color } = STATUS[status];
 	const created = formatCreatedDate(createdAt, getLocale());
 	return (
@@ -53,6 +61,16 @@ const EventMeta = ({ status, createdAt }: { status: EventStatus; createdAt?: str
 						·
 					</span>
 					<span className="text-info">{m.home_event_created({ date: created })}</span>
+				</>
+			)}
+			{location && (
+				<>
+					<span className="text-info" aria-hidden>
+						·
+					</span>
+					<span className="text-info truncate min-w-0" data-testid="event-meta-location">
+						{location}
+					</span>
 				</>
 			)}
 		</p>
@@ -85,14 +103,18 @@ export const MyEvents = () => {
 								className="bg-paint p-3 rounded-xl"
 							>
 								<div className="flex flex-row justify-between items-center">
-									<div className="flex flex-col">
+									<div className="flex flex-col min-w-0">
 										<p className="text-xl">{event.name}</p>
 										<p className="text-info text-sm">
 											{!event.respondedCount
 												? m.home_event_waiting()
 												: m.home_event_responded({ count: event.respondedCount })}
 										</p>
-										<EventMeta status={eventStatus(event)} createdAt={event.createdAt} />
+										<EventMeta
+											status={eventStatus(event)}
+											createdAt={event.createdAt}
+											location={event.location}
+										/>
 									</div>
 
 									<div

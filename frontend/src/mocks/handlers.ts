@@ -3,6 +3,7 @@ import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 import { HttpResponse, http } from "msw";
 import type { components } from "../api/types.gen";
 import { parseRangeKey } from "../lib/dateRange";
+import { isValidOnlineUrl } from "../lib/eventPlace";
 import { parseSlot, WEEKDAYS } from "../lib/timezone";
 import {
 	busyCalendarsFor,
@@ -132,6 +133,24 @@ function confirmedRange(event: Event, slot: string): { start: string; end: strin
 /** Like Event.getRound(): TIME once a date is picked, DATE for a dates-only event, else none. */
 const roundOf = (event: Event) =>
 	event.timeRoundDate ? "TIME" : event.type === "SPECIFIC_DATES" ? "DATE" : undefined;
+
+/** Like EventPlace on the API: blank clears; a non-http(s) online link or a long location is a 400. */
+function placeFields(body: { location?: string | null; onlineUrl?: string | null }) {
+	const fields: Partial<Pick<Event, "location" | "onlineUrl">> = {};
+	if (body.location != null) {
+		const location = body.location.trim();
+		if (location.length > 200) return { error: "Location is longer than 200 characters" };
+		fields.location = location || undefined;
+	}
+	if (body.onlineUrl != null) {
+		const onlineUrl = body.onlineUrl.trim();
+		if (onlineUrl && !isValidOnlineUrl(onlineUrl)) {
+			return { error: "Online link must be an http or https URL" };
+		}
+		fields.onlineUrl = onlineUrl || undefined;
+	}
+	return { fields };
+}
 
 /** The API returns the creator as `creatorId` (EventResponseDto), not the nested user. */
 const toEventDto = (event: Event) => ({
@@ -428,6 +447,8 @@ export const handlers = [
 	// ── POST /events ──────────────────────────────────────────────────────────
 	http.post(`${BASE}/events`, async ({ request }) => {
 		const body = (await request.json()) as Partial<Event>;
+		const place = placeFields(body);
+		if (place.error) return HttpResponse.json({ error: place.error }, { status: 400 });
 		const newEvent: Event = {
 			id: EVENTS.length + 1,
 			name: body.name ?? "New Event",
@@ -439,6 +460,7 @@ export const handlers = [
 			timeIncrement: body.timeIncrement ?? 30,
 			timezone: body.timezone ?? ME.timezone,
 			rangeDetails: body.rangeDetails,
+			...place.fields,
 			isDeleted: false,
 			respondedCount: 0,
 			createdAt: new Date().toISOString(),
@@ -465,8 +487,10 @@ export const handlers = [
 	http.patch(`${BASE}/events/:shortId`, async ({ params, request }) => {
 		const event = EVENTS.find(e => e.shortId === params.shortId && !e.isDeleted);
 		if (!event) return new HttpResponse(null, { status: 404 });
-		const body = (await request.json()) as Partial<Event>;
-		Object.assign(event, body, { updatedAt: new Date().toISOString() });
+		const { location, onlineUrl, ...body } = (await request.json()) as Partial<Event>;
+		const place = placeFields({ location, onlineUrl });
+		if (place.error) return HttpResponse.json({ error: place.error }, { status: 400 });
+		Object.assign(event, body, place.fields, { updatedAt: new Date().toISOString() });
 		return HttpResponse.json(toEventDto(event));
 	}),
 
