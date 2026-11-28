@@ -42,6 +42,8 @@ export interface Event {
 	dateTimes?: string[];
 	/** Trip events: optional label and link per range key. */
 	rangeDetails?: Record<string, { label?: string; link?: string }>;
+	/** Answer deadline (#152): the last day to answer, "yyyy-MM-dd", in the event timezone. */
+	answerBy?: string;
 	/** Free-text location, at most 200 characters (issue #151). */
 	location?: string;
 	/** http(s) link for joining online (issue #151). */

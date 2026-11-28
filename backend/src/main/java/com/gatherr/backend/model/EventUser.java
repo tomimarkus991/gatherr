@@ -52,6 +52,10 @@ public class EventUser {
     @Column(name = "timezone")
     private String timezone;
 
+    /** When this participant got the answer-deadline reminder; at most one per event (issue #152). */
+    @Column(name = "reminded_at")
+    private OffsetDateTime remindedAt;
+
     /** Final answer once a time is confirmed (issue #153); null means no answer yet. */
     @Enumerated(EnumType.STRING)
     @Column(name = "rsvp")

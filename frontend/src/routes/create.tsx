@@ -2,7 +2,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { format, isBefore, setMinutes, startOfDay, subDays } from "date-fns";
 import { User } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { ScrollFadeIn } from "../components/animations/ScrollFadeIn";
 import { GoogleIcon } from "../components/icons/GoogleIcon";
 import { Accordion } from "../components/ui/accordion";
@@ -16,6 +16,7 @@ import {
 	DialogTitle,
 } from "../components/ui/dialog";
 import { Input } from "../components/ui/input";
+import { Label } from "../components/ui/label";
 import { Navbar } from "../components/ui/navbar";
 import { ChooseEventTypeSlider } from "../components/ui/pages/create/ChooseEventTypeSlider";
 import { END_TIME, START_TIME, TimeSlider } from "../components/ui/pages/create/TimeSlider";
@@ -31,6 +32,7 @@ import {
 import { useCreateEvent } from "../hooks/mutation/useCreateEvent";
 import { useGoogleAuth } from "../hooks/mutation/useGoogleAuth";
 import { useGetMe } from "../hooks/query/useGetMe";
+import { todayIn } from "../lib/answerBy";
 import { isValidOnlineUrl, MAX_LOCATION_LENGTH } from "../lib/eventPlace";
 import { timeIncrementSlots } from "../lib/timeIncrementExample";
 import type { EventType } from "../mocks/types";
@@ -114,6 +116,9 @@ function Create() {
 		draft?.eventType ?? "SPECIFIC_DATES_AND_TIMES",
 	);
 	const [tripRanges, setTripRanges] = useState<TripRange[]>(draft?.tripRanges ?? []);
+	/** Optional answer deadline, "yyyy-MM-dd"; today or later in the event timezone (issue #152). */
+	const [answerBy, setAnswerBy] = useState("");
+	const answerById = useId();
 	const [location, setLocation] = useState(draft?.location ?? "");
 	const [onlineUrl, setOnlineUrl] = useState(draft?.onlineUrl ?? "");
 	const onlineUrlInvalid = !isValidOnlineUrl(onlineUrl);
@@ -218,6 +223,7 @@ function Create() {
 		timeIncrement,
 		timezone,
 		...(eventType === "DATE_RANGES" && { rangeDetails: rangeDetails() }),
+		...(answerBy && { answerBy }),
 		...(location.trim() && { location: location.trim() }),
 		...(onlineUrl.trim() && { onlineUrl: onlineUrl.trim() }),
 	});
@@ -256,6 +262,20 @@ function Create() {
 					</ScrollFadeIn>
 				)}
 			</div>
+
+			<ScrollFadeIn from="right" className="mt-16 flex flex-col gap-2">
+				<Label htmlFor={answerById} className="text-lg font-semibold">
+					{m.create_answer_by_label()}
+				</Label>
+				<Input
+					id={answerById}
+					type="date"
+					min={todayIn(timezone)}
+					value={answerBy}
+					onChange={e => setAnswerBy(e.target.value)}
+				/>
+				<p className="text-sm text-info">{m.create_answer_by_hint()}</p>
+			</ScrollFadeIn>
 
 			<ScrollFadeIn from="left" className="mt-16">
 				<ComponentExplainer title={m.create_place_title()} text={m.create_place_text()} />

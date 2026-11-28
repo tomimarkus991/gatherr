@@ -3,7 +3,7 @@
 /** biome-ignore-all lint/suspicious/noArrayIndexKey: <explanation> */
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { format } from "date-fns";
-import { ClockIcon, Pencil, UsersRound } from "lucide-react";
+import { CalendarClockIcon, ClockIcon, Pencil, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ScrollFadeIn } from "../../components/animations/ScrollFadeIn";
 import { GoogleIcon } from "../../components/icons/GoogleIcon";
@@ -26,6 +26,7 @@ import { useRespondToEvent } from "../../hooks/mutation/useRespondToEvent";
 import { useGetEvent } from "../../hooks/query/useGetEvent";
 import { useGetMe } from "../../hooks/query/useGetMe";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
+import { answerByDate, isAnswerByPassed } from "../../lib/answerBy";
 import { cn } from "../../lib/utils";
 import { m } from "../../paraglide/messages";
 
@@ -35,6 +36,29 @@ export const Route = createFileRoute("/e/$shortId")({
 		search.fromCreate === true || search.fromCreate === "true" ? { fromCreate: true } : {},
 	component: RouteComponent,
 });
+
+/** "Answer by Fri 5 Dec · 3 of 5 answered", or "Answers closed on Fri 5 Dec" once the day has passed. */
+function AnswerByLine({
+	answerBy,
+	timezone,
+	answered,
+	total,
+}: {
+	answerBy: string;
+	timezone: string;
+	answered: number;
+	total: number;
+}) {
+	const date = format(answerByDate(answerBy), "EEE d MMM", { locale: dateFnsLocale });
+	return (
+		<p data-testid="answer-by" className="flex flex-row items-center gap-2 mb-3 text-info">
+			<CalendarClockIcon className="size-5 shrink-0 text-primary" aria-hidden />
+			{isAnswerByPassed(answerBy, timezone)
+				? m.event_answers_closed({ date })
+				: m.event_answer_by({ date, answered, total })}
+		</p>
+	);
+}
 
 function RouteComponent() {
 	const { shortId } = Route.useParams();
@@ -131,6 +155,14 @@ function RouteComponent() {
 						</div>
 					</div>
 				)}
+				{event.details.answerBy && (
+					<AnswerByLine
+						answerBy={event.details.answerBy}
+						timezone={event.details.timezone ?? "UTC"}
+						answered={event.details.respondedCount ?? 0}
+						total={event.details.participantCount ?? 0}
+					/>
+				)}
 				<ShareLinkPanel
 					shortId={shortId}
 					eventName={event.details.name ?? ""}
@@ -141,6 +173,8 @@ function RouteComponent() {
 				shortId={shortId}
 				name={event.details.name ?? ""}
 				description={event.details.description ?? ""}
+				answerBy={event.details.answerBy}
+				timezone={event.details.timezone ?? "UTC"}
 				location={event.details.location ?? ""}
 				onlineUrl={event.details.onlineUrl ?? ""}
 				open={isEditOpen}

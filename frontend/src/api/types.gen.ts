@@ -286,6 +286,8 @@ export interface components {
 			rangeDetails?: {
 				[key: string]: components["schemas"]["RangeDetail"];
 			};
+			/** Format: date */
+			answerBy?: string;
 			location?: string;
 			onlineUrl?: string;
 		};
@@ -314,6 +316,8 @@ export interface components {
 			timezone?: string;
 			/** Format: int32 */
 			respondedCount?: number;
+			/** Format: int32 */
+			participantCount?: number;
 			/** Format: date-time */
 			confirmedAt?: string;
 			/** Format: date-time */
@@ -328,10 +332,12 @@ export interface components {
 			rangeDetails?: {
 				[key: string]: components["schemas"]["RangeDetail"];
 			};
-			location?: string;
-			onlineUrl?: string;
+			/** Format: date */
+			answerBy?: string;
 			/** Format: date-time */
 			createdAt?: string;
+			location?: string;
+			onlineUrl?: string;
 			/** @enum {string} */
 			myRsvp?: "GOING" | "NOT_GOING";
 		};
@@ -376,6 +382,9 @@ export interface components {
 		UpdateEventDto: {
 			name?: string;
 			description?: string;
+			/** Format: date */
+			answerBy?: string;
+			clearAnswerBy?: boolean;
 			location?: string;
 			onlineUrl?: string;
 		};

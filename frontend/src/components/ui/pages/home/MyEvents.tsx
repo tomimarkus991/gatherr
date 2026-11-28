@@ -15,6 +15,7 @@ import { useDeleteEvent } from "../../../../hooks/mutation/useDeleteEvent";
 import { useLeaveEvent } from "../../../../hooks/mutation/useLeaveEvent";
 import { useGetMe } from "../../../../hooks/query/useGetMe";
 import { useGetMyEvents } from "../../../../hooks/query/useGetMyEvents";
+import { answerByDate, isAnswerByPassed } from "../../../../lib/answerBy";
 import { type EventStatus, eventStatus, formatCreatedDate } from "../../../../lib/eventStatus";
 import { cn } from "../../../../lib/utils";
 import { m } from "../../../../paraglide/messages";
@@ -42,21 +43,31 @@ const RSVP = {
 	NOT_GOING: () => m.home_event_rsvp_not_going(),
 };
 
-/** Status chip, your RSVP once decided, creation date and location, e.g. "Decided · You're going · Created Nov 12 · Kadriorg park". */
+/** Status chip, your RSVP once decided, creation date, the answer deadline while open, and location, e.g. "Open · Created Nov 12 · Answer by Dec 5 · Kadriorg park". */
 const EventMeta = ({
 	status,
 	createdAt,
 	rsvp,
+	answerBy,
+	timezone,
 	location,
 }: {
 	status: EventStatus;
 	createdAt?: string;
 	rsvp?: keyof typeof RSVP;
+	answerBy?: string;
+	timezone?: string;
 	location?: string;
 }) => {
 	const { icon: Icon, label, color } = STATUS[status];
 	const created = formatCreatedDate(createdAt, getLocale());
 	const rsvpLabel = status === "decided" && rsvp ? RSVP[rsvp]() : null;
+	const deadline =
+		status === "open" && answerBy && !isAnswerByPassed(answerBy, timezone ?? "UTC")
+			? new Intl.DateTimeFormat(getLocale(), { day: "numeric", month: "short" }).format(
+					answerByDate(answerBy),
+				)
+			: null;
 	return (
 		<p className="flex items-center gap-1.5 text-xs mt-1" data-testid="event-meta">
 			<span className={cn("flex items-center gap-1 font-semibold", color)}>
@@ -79,6 +90,16 @@ const EventMeta = ({
 						·
 					</span>
 					<span className="text-info">{m.home_event_created({ date: created })}</span>
+				</>
+			)}
+			{deadline && (
+				<>
+					<span className="text-info" aria-hidden>
+						·
+					</span>
+					<span className="text-info" data-testid="event-answer-by">
+						{m.home_event_answer_by({ date: deadline })}
+					</span>
 				</>
 			)}
 			{location && (
@@ -131,6 +152,8 @@ export const MyEvents = () => {
 										<EventMeta
 											status={eventStatus(event)}
 											createdAt={event.createdAt}
+											answerBy={event.answerBy}
+											timezone={event.timezone}
 											rsvp={event.myRsvp}
 											location={event.location}
 										/>
