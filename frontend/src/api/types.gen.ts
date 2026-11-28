@@ -270,6 +270,8 @@ export interface components {
 			rangeDetails?: {
 				[key: string]: components["schemas"]["RangeDetail"];
 			};
+			/** Format: date */
+			answerBy?: string;
 		};
 		RangeDetail: {
 			label?: string;
@@ -296,6 +298,8 @@ export interface components {
 			timezone?: string;
 			/** Format: int32 */
 			respondedCount?: number;
+			/** Format: int32 */
+			participantCount?: number;
 			/** Format: date-time */
 			confirmedAt?: string;
 			/** Format: date-time */
@@ -310,6 +314,8 @@ export interface components {
 			rangeDetails?: {
 				[key: string]: components["schemas"]["RangeDetail"];
 			};
+			/** Format: date */
+			answerBy?: string;
 			/** Format: date-time */
 			createdAt?: string;
 		};
@@ -354,6 +360,9 @@ export interface components {
 		UpdateEventDto: {
 			name?: string;
 			description?: string;
+			/** Format: date */
+			answerBy?: string;
+			clearAnswerBy?: boolean;
 		};
 		CalendarListDto: {
 			calendars?: components["schemas"]["CalendarSummaryDto"][];

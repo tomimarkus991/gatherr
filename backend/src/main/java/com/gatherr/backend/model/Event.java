@@ -86,6 +86,14 @@ public class Event {
     @Column(name = "range_details", columnDefinition = "jsonb")
     private Map<String, RangeDetail> rangeDetails;
 
+    /** Soft deadline: the last day, in the event timezone, people are asked to answer by (issue #152). */
+    @Column(name = "answer_by")
+    private LocalDate answerBy;
+
+    /** When the organiser got the "answers are in" email; null until the deadline passes. */
+    @Column(name = "deadline_summary_sent_at")
+    private OffsetDateTime deadlineSummarySentAt;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private OffsetDateTime createdAt;

@@ -353,3 +353,24 @@ databaseChangeLog:
               - column:
                   name: range_details
                   type: JSONB
+
+  # 13. ANSWER DEADLINE WITH REMINDER EMAILS (issue #152)
+  - changeSet:
+      id: 013-add-answer-deadline
+      author: gatherr
+      changes:
+        - addColumn:
+            tableName: events
+            columns:
+              - column:
+                  name: answer_by
+                  type: DATE
+              - column:
+                  name: deadline_summary_sent_at
+                  type: TIMESTAMP WITH TIME ZONE
+        - addColumn:
+            tableName: event_user
+            columns:
+              - column:
+                  name: reminded_at
+                  type: TIMESTAMP WITH TIME ZONE

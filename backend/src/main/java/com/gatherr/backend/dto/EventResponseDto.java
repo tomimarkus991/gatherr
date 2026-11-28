@@ -20,6 +20,7 @@ public record EventResponseDto(
         int timeIncrement,
         String timezone,
         int respondedCount,
+        int participantCount,
         OffsetDateTime confirmedAt,
         OffsetDateTime confirmedStart,
         OffsetDateTime confirmedEnd,
@@ -27,6 +28,7 @@ public record EventResponseDto(
         LocalDate timeRoundDate,
         List<String> dateTimes,
         Map<String, RangeDetail> rangeDetails,
+        LocalDate answerBy,
         OffsetDateTime createdAt
 ) {
     public static EventResponseDto from(Event event) {
@@ -45,6 +47,7 @@ public record EventResponseDto(
                 event.getTimeIncrement(),
                 event.getTimezone(),
                 respondedCount,
+                event.getEventUsers() == null ? 0 : event.getEventUsers().size(),
                 event.getConfirmedAt(),
                 event.getConfirmedStart(),
                 event.getConfirmedEnd(),
@@ -52,6 +55,7 @@ public record EventResponseDto(
                 event.getTimeRoundDate(),
                 event.getDateTimes(),
                 event.getRangeDetails(),
+                event.getAnswerBy(),
                 event.getCreatedAt()
         );
     }

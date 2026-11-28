@@ -138,6 +138,11 @@ const toEventDto = (event: Event) => ({
 	...event,
 	creatorId: event.creator.id,
 	round: roundOf(event),
+	// Like EventResponseDto: who answered out of everyone who joined, for "3 of 5 answered"
+	respondedCount: EVENT_USERS.filter(
+		eu => eu.event.id === event.id && (eu.available.length > 0 || eu.notAvailable.length > 0),
+	).length,
+	participantCount: EVENT_USERS.filter(eu => eu.event.id === event.id).length,
 });
 
 /** Heatmap slots for `times`: who marked each one available. */
@@ -439,6 +444,7 @@ export const handlers = [
 			timeIncrement: body.timeIncrement ?? 30,
 			timezone: body.timezone ?? ME.timezone,
 			rangeDetails: body.rangeDetails,
+			answerBy: body.answerBy,
 			isDeleted: false,
 			respondedCount: 0,
 			createdAt: new Date().toISOString(),
@@ -465,8 +471,11 @@ export const handlers = [
 	http.patch(`${BASE}/events/:shortId`, async ({ params, request }) => {
 		const event = EVENTS.find(e => e.shortId === params.shortId && !e.isDeleted);
 		if (!event) return new HttpResponse(null, { status: 404 });
-		const body = (await request.json()) as Partial<Event>;
+		const { clearAnswerBy, ...body } = (await request.json()) as Partial<Event> & {
+			clearAnswerBy?: boolean;
+		};
 		Object.assign(event, body, { updatedAt: new Date().toISOString() });
+		if (clearAnswerBy) event.answerBy = undefined;
 		return HttpResponse.json(toEventDto(event));
 	}),
 

@@ -69,6 +69,10 @@ public class EventService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Range details are only for trip events");
         }
 
+        if (dto.getAnswerBy() != null) {
+            validateAnswerBy(dto.getAnswerBy(), dto.getTimezone());
+        }
+
         Event event = Event.builder()
                 .name(dto.getName())
                 .description(dto.getDescription())
@@ -78,6 +82,7 @@ public class EventService {
                 .shortId(generateUniqueShortId())
                 .timeIncrement(dto.getTimeIncrement())
                 .rangeDetails(rangeDetails)
+                .answerBy(dto.getAnswerBy())
                 .creator(creator)
                 .build();
         
@@ -147,6 +152,26 @@ public class EventService {
 
         if (dto.description() != null) {
             event.setDescription(dto.description());
+        }
+
+        if (Boolean.TRUE.equals(dto.clearAnswerBy())) {
+            event.setAnswerBy(null);
+        } else if (dto.answerBy() != null && !dto.answerBy().equals(event.getAnswerBy())) {
+            validateAnswerBy(dto.answerBy(), event.getTimezone());
+            event.setAnswerBy(dto.answerBy());
+        }
+    }
+
+    /** The answer deadline must be today or later in the event timezone (issue #152). */
+    private void validateAnswerBy(LocalDate answerBy, String timezone) {
+        ZoneId zone;
+        try {
+            zone = ZoneId.of(timezone);
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid timezone");
+        }
+        if (answerBy.isBefore(LocalDate.now(clock.withZone(zone)))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Answer by date must be today or later");
         }
     }
 

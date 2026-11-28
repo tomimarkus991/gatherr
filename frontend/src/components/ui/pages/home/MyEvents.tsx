@@ -15,6 +15,7 @@ import { useDeleteEvent } from "../../../../hooks/mutation/useDeleteEvent";
 import { useLeaveEvent } from "../../../../hooks/mutation/useLeaveEvent";
 import { useGetMe } from "../../../../hooks/query/useGetMe";
 import { useGetMyEvents } from "../../../../hooks/query/useGetMyEvents";
+import { answerByDate, isAnswerByPassed } from "../../../../lib/answerBy";
 import { type EventStatus, eventStatus, formatCreatedDate } from "../../../../lib/eventStatus";
 import { cn } from "../../../../lib/utils";
 import { m } from "../../../../paraglide/messages";
@@ -37,10 +38,26 @@ const STATUS = {
 	open: { icon: CircleDotIcon, label: () => m.home_event_status_open(), color: "text-info" },
 } satisfies Record<EventStatus, { icon: typeof ClockIcon; label: () => string; color: string }>;
 
-/** Status chip plus creation date, e.g. "Decided · Created Nov 12". */
-const EventMeta = ({ status, createdAt }: { status: EventStatus; createdAt?: string }) => {
+/** Status chip, creation date and, while open, the answer deadline: "Open · Created Nov 12 · Answer by Dec 5". */
+const EventMeta = ({
+	status,
+	createdAt,
+	answerBy,
+	timezone,
+}: {
+	status: EventStatus;
+	createdAt?: string;
+	answerBy?: string;
+	timezone?: string;
+}) => {
 	const { icon: Icon, label, color } = STATUS[status];
 	const created = formatCreatedDate(createdAt, getLocale());
+	const deadline =
+		status === "open" && answerBy && !isAnswerByPassed(answerBy, timezone ?? "UTC")
+			? new Intl.DateTimeFormat(getLocale(), { day: "numeric", month: "short" }).format(
+					answerByDate(answerBy),
+				)
+			: null;
 	return (
 		<p className="flex items-center gap-1.5 text-xs mt-1" data-testid="event-meta">
 			<span className={cn("flex items-center gap-1 font-semibold", color)}>
@@ -53,6 +70,16 @@ const EventMeta = ({ status, createdAt }: { status: EventStatus; createdAt?: str
 						·
 					</span>
 					<span className="text-info">{m.home_event_created({ date: created })}</span>
+				</>
+			)}
+			{deadline && (
+				<>
+					<span className="text-info" aria-hidden>
+						·
+					</span>
+					<span className="text-info" data-testid="event-answer-by">
+						{m.home_event_answer_by({ date: deadline })}
+					</span>
 				</>
 			)}
 		</p>
@@ -92,7 +119,12 @@ export const MyEvents = () => {
 												? m.home_event_waiting()
 												: m.home_event_responded({ count: event.respondedCount })}
 										</p>
-										<EventMeta status={eventStatus(event)} createdAt={event.createdAt} />
+										<EventMeta
+											status={eventStatus(event)}
+											createdAt={event.createdAt}
+											answerBy={event.answerBy}
+											timezone={event.timezone}
+										/>
 									</div>
 
 									<div

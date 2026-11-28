@@ -51,6 +51,10 @@ public class EventUser {
     @Column(name = "timezone")
     private String timezone;
 
+    /** When this participant got the answer-deadline reminder; at most one per event (issue #152). */
+    @Column(name = "reminded_at")
+    private OffsetDateTime remindedAt;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private OffsetDateTime createdAt;
