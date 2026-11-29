@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
 /** A date `days` from today in Europe/Tallinn (the e2e timezone), as the date input value and as shown. */
@@ -15,6 +15,17 @@ function tallinnDate(days: number) {
 	};
 }
 
+/** The day for a "yyyy-MM-dd" value in an answer-by calendar, moving to the next month if needed. */
+async function answerByDay(scope: Locator, value: string) {
+	const [y, mo, d] = value.split("-");
+	const picker = scope.getByTestId("answer-by-picker");
+	const day = picker.locator(`[data-date]:has(time[datetime="${d}-${mo}-${y}"])`).first();
+	if (!(await day.isVisible())) {
+		await picker.locator("button:has(svg.lucide-chevron-right)").first().click();
+	}
+	return day;
+}
+
 /** Like createEvent in fixtures, with an answer deadline set on the create page. */
 async function createEventWithDeadline(page: Page, name: string, answerBy: string) {
 	await page.goto("/");
@@ -26,7 +37,7 @@ async function createEventWithDeadline(page: Page, name: string, answerBy: strin
 
 	await page.locator("button:has(svg.lucide-chevron-right)").first().click();
 	await page.locator("[data-date]").nth(10).click();
-	await page.getByLabel("Answer by").fill(answerBy);
+	await (await answerByDay(page.locator("main"), answerBy)).click();
 	await page.getByRole("button", { name: "Create Event" }).click();
 
 	await expect(page).toHaveURL(/\/e\/[\w-]+\?fromCreate=true$/);
@@ -61,13 +72,15 @@ test("organiser changes and then removes the deadline in the edit dialog", async
 
 	await page.getByRole("button", { name: "Edit" }).click();
 	const dialog = page.getByRole("dialog", { name: "Edit event" });
-	await dialog.getByLabel("Answer by").fill(later.value);
+	await (await answerByDay(dialog, later.value)).click();
 	await dialog.getByRole("button", { name: "Save" }).click();
 	await expect(page.getByTestId("answer-by")).toContainText(`Answer by ${later.long}`);
 
 	await page.getByRole("button", { name: "Edit" }).click();
-	await expect(dialog.getByLabel("Answer by")).toHaveValue(later.value);
-	await dialog.getByLabel("Answer by").fill("");
+	// The current deadline is picked; tapping it again removes it.
+	const picked = await answerByDay(dialog, later.value);
+	await expect(picked).toHaveAttribute("aria-pressed", "true");
+	await picked.click();
 	await dialog.getByRole("button", { name: "Save" }).click();
 	await expect(dialog).toBeHidden();
 	await expect(page.getByTestId("answer-by")).toHaveCount(0);

@@ -26,6 +26,24 @@ export function rangeKey(a: Date, b: Date): string {
 	return `${format(start, "ddMMyyyy")}-${format(end, "ddMMyyyy")}`;
 }
 
+/** Range keys for picked days: each run of consecutive days becomes one range, in date order. */
+export function rangeKeysOfDays(days: Date[]): string[] {
+	const sorted = [...new Map(days.map(day => [format(day, "yyyyMMdd"), day])).values()].sort(
+		(a, b) => a.getTime() - b.getTime(),
+	);
+	const keys: string[] = [];
+	let start: Date | undefined;
+	sorted.forEach((day, i) => {
+		start ??= day;
+		const next = sorted[i + 1];
+		if (!next || differenceInCalendarDays(next, day) !== 1) {
+			keys.push(rangeKey(start, day));
+			start = undefined;
+		}
+	});
+	return keys;
+}
+
 /** Days in the range, both ends included. */
 export const rangeLength = (key: string) => {
 	const range = parseRangeKey(key);

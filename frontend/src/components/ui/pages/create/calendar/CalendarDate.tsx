@@ -10,15 +10,18 @@ interface Props {
 	date: Date;
 	month: Date;
 	selected: Date[];
+	/** Days before this are disabled; defaults to today on this device. */
+	minDate?: Date;
 }
-export const CalendarDate = ({ date, month, selected }: Props) => {
+export const CalendarDate = ({ date, month, selected, minDate }: Props) => {
 	const isSelected = selected.some(_date => _date.getTime() === date.getTime());
-	const isDisabled = isBefore(date, subDays(new Date(), 1));
+	const isDisabled = minDate ? isBefore(date, minDate) : isBefore(date, subDays(new Date(), 1));
 
 	return (
 		<motion.button
 			type="button"
 			aria-disabled={isDisabled}
+			aria-pressed={isSelected}
 			data-date={isDisabled ? undefined : date.toISOString()}
 			className={cn(
 				"relative w-full h-full m-auto rounded-lg overflow-hidden transition-colors duration-300",

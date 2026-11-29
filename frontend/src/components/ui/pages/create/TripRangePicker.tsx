@@ -1,8 +1,11 @@
 import { eachDayOfInterval } from "date-fns";
 import { XIcon } from "lucide-react";
-import { useState } from "react";
-import toast from "react-hot-toast";
-import { formatRange, parseRangeKey, rangeKey, rangeLength } from "../../../../lib/dateRange";
+import {
+	formatRange,
+	parseRangeKey,
+	rangeKeysOfDays,
+	rangeLength,
+} from "../../../../lib/dateRange";
 import * as m from "../../../../paraglide/messages";
 import { ComponentExplainer } from "../../ComponentExplainer";
 import { Input } from "../../input";
@@ -32,31 +35,21 @@ interface Props {
 	setRanges: React.Dispatch<React.SetStateAction<TripRange[]>>;
 }
 
-/** Trip events (#148): pick a start day, then an end day, to add a date option; repeat for more. */
+/** Trip events (#148): tap days like the date calendar; each run of consecutive days is one option. */
 export const TripRangePicker = ({ ranges, setRanges }: Props) => {
-	const [pendingStart, setPendingStart] = useState<Date | null>(null);
+	const selected = ranges.flatMap(range => {
+		const parsed = parseRangeKey(range.key);
+		return parsed ? eachDayOfInterval(parsed) : [];
+	});
 
-	// Every day of every option stays marked, plus the start day while picking an end.
-	const selected = [
-		...ranges.flatMap(range => {
-			const parsed = parseRangeKey(range.key);
-			return parsed ? eachDayOfInterval(parsed) : [];
-		}),
-		...(pendingStart ? [pendingStart] : []),
-	];
-
-	const handleDateClick = (date: Date) => {
-		if (!pendingStart) {
-			setPendingStart(date);
-			return;
-		}
-		const key = rangeKey(pendingStart, date);
-		setPendingStart(null);
-		if (ranges.some(range => range.key === key)) {
-			toast.error(m.create_trip_range_exists(), { id: "create_trip_range_exists" });
-			return;
-		}
-		setRanges(prev => [...prev, { key, label: "", link: "" }]);
+	// Options are rebuilt from the picked days; one whose days are unchanged keeps its label and link.
+	const setSelected: React.Dispatch<React.SetStateAction<Date[]>> = action => {
+		const days = typeof action === "function" ? action(selected) : action;
+		setRanges(prev =>
+			rangeKeysOfDays(days).map(
+				key => prev.find(range => range.key === key) ?? { key, label: "", link: "" },
+			),
+		);
 	};
 
 	const update = (key: string, field: "label" | "link", value: string) =>
@@ -66,12 +59,9 @@ export const TripRangePicker = ({ ranges, setRanges }: Props) => {
 
 	return (
 		<div className="mt-10" data-testid="trip-range-picker">
-			<ComponentExplainer
-				title={m.create_trip_title()}
-				text={pendingStart ? m.create_trip_pick_end() : m.create_trip_text()}
-			/>
+			<ComponentExplainer title={m.create_trip_title()} text={m.create_trip_text()} />
 			<div className="mb-8 bg-canvas rounded-xl py-6 max-w-xs m-auto px-4">
-				<Calendar selected={selected} onDateClick={handleDateClick} />
+				<Calendar selected={selected} setSelected={setSelected} />
 			</div>
 
 			{ranges.length > 0 && (

@@ -16,8 +16,8 @@ import {
 	DialogTitle,
 } from "../components/ui/dialog";
 import { Input } from "../components/ui/input";
-import { Label } from "../components/ui/label";
 import { Navbar } from "../components/ui/navbar";
+import { AnswerByPicker } from "../components/ui/pages/create/AnswerByPicker";
 import { ChooseEventTypeSlider } from "../components/ui/pages/create/ChooseEventTypeSlider";
 import { END_TIME, START_TIME, TimeSlider } from "../components/ui/pages/create/TimeSlider";
 import { isValidTripLink, type TripRange } from "../components/ui/pages/create/TripRangePicker";
@@ -34,16 +34,27 @@ import { useGoogleAuth } from "../hooks/mutation/useGoogleAuth";
 import { useGetMe } from "../hooks/query/useGetMe";
 import { todayIn } from "../lib/answerBy";
 import { isValidOnlineUrl, MAX_LOCATION_LENGTH } from "../lib/eventPlace";
+import { FEATURES } from "../lib/features";
 import { timeIncrementSlots } from "../lib/timeIncrementExample";
 import type { EventType } from "../mocks/types";
 import * as m from "../paraglide/messages";
 
 export const Route = createFileRoute("/create")({
 	component: Create,
-	validateSearch: search => ({
+	validateSearch: (search): { name: string; type?: EventType } => ({
 		name: (search.name as string) ?? "",
+		// Set by a home page preset, e.g. "Trip to Rome" opens on Trip.
+		type: EVENT_TYPES.includes(search.type as EventType) ? (search.type as EventType) : undefined,
 	}),
 });
+
+const EVENT_TYPES: EventType[] = [
+	"SPECIFIC_DATES_AND_TIMES",
+	"SPECIFIC_DATES",
+	"WEEKDAYS",
+	"WEEKDAYS_AND_TIMES",
+	"DATE_RANGES",
+];
 
 const DRAFT_KEY = "gatherr:create-event-draft";
 
@@ -78,7 +89,7 @@ function clearDraft() {
 }
 
 function Create() {
-	const { name } = Route.useSearch();
+	const { name, type: presetType } = Route.useSearch();
 
 	const { mutate: createEvent } = useCreateEvent();
 	const handleLogin = useGoogleAuth();
@@ -109,11 +120,12 @@ function Create() {
 	const [timeIncrement, setTimeIncrement] = useState(draft?.timeIncrement ?? 30);
 
 	const [timezone, setTimezone] = useState(
-		draft?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+		(FEATURES.timezonePicker && draft?.timezone) ||
+			Intl.DateTimeFormat().resolvedOptions().timeZone,
 	);
 
 	const [eventType, setEventType] = useState<EventType>(
-		draft?.eventType ?? "SPECIFIC_DATES_AND_TIMES",
+		presetType ?? draft?.eventType ?? "SPECIFIC_DATES_AND_TIMES",
 	);
 	const [tripRanges, setTripRanges] = useState<TripRange[]>(draft?.tripRanges ?? []);
 	/** Optional answer deadline, "yyyy-MM-dd"; today or later in the event timezone (issue #152). */
@@ -121,7 +133,9 @@ function Create() {
 	const answerById = useId();
 	const [location, setLocation] = useState(draft?.location ?? "");
 	const [onlineUrl, setOnlineUrl] = useState(draft?.onlineUrl ?? "");
-	const onlineUrlInvalid = !isValidOnlineUrl(onlineUrl);
+	// A trip has no meeting place; each date range carries its own link instead.
+	const hasPlace = eventType !== "DATE_RANGES";
+	const onlineUrlInvalid = hasPlace && !isValidOnlineUrl(onlineUrl);
 
 	useEffect(() => {
 		saveDraft({
@@ -224,8 +238,8 @@ function Create() {
 		timezone,
 		...(eventType === "DATE_RANGES" && { rangeDetails: rangeDetails() }),
 		...(answerBy && { answerBy }),
-		...(location.trim() && { location: location.trim() }),
-		...(onlineUrl.trim() && { onlineUrl: onlineUrl.trim() }),
+		...(hasPlace && location.trim() && { location: location.trim() }),
+		...(hasPlace && onlineUrl.trim() && { onlineUrl: onlineUrl.trim() }),
 	});
 
 	return (
@@ -264,111 +278,126 @@ function Create() {
 			</div>
 
 			<ScrollFadeIn from="right" className="mt-16 flex flex-col gap-2">
-				<Label htmlFor={answerById} className="text-lg font-semibold">
+				<p id={answerById} className="text-lg font-semibold">
 					{m.create_answer_by_label()}
-				</Label>
-				<Input
-					id={answerById}
-					type="date"
-					min={todayIn(timezone)}
+				</p>
+				<AnswerByPicker
 					value={answerBy}
-					onChange={e => setAnswerBy(e.target.value)}
+					onChange={setAnswerBy}
+					min={todayIn(timezone)}
+					labelledBy={answerById}
 				/>
 				<p className="text-sm text-info">{m.create_answer_by_hint()}</p>
 			</ScrollFadeIn>
 
-			<ScrollFadeIn from="left" className="mt-16">
-				<ComponentExplainer title={m.create_place_title()} text={m.create_place_text()} />
-				<div className="flex flex-col gap-3 px-4">
-					<Input
-						value={location}
-						maxLength={MAX_LOCATION_LENGTH}
-						placeholder={m.event_location_placeholder()}
-						aria-label={m.event_location_label()}
-						className="text-base px-4 py-2"
-						onChange={e => setLocation(e.target.value)}
-					/>
-					<Input
-						type="url"
-						inputMode="url"
-						value={onlineUrl}
-						maxLength={2000}
-						placeholder={m.event_online_url_placeholder()}
-						aria-label={m.event_online_url_label()}
-						aria-invalid={onlineUrlInvalid || undefined}
-						className="text-base px-4 py-2"
-						onChange={e => setOnlineUrl(e.target.value)}
-					/>
-					{onlineUrlInvalid && (
-						<p className="text-sm text-secondary">{m.event_online_url_invalid()}</p>
-					)}
-				</div>
-			</ScrollFadeIn>
+			{hasPlace && (
+				<ScrollFadeIn from="left" className="mt-16">
+					<ComponentExplainer title={m.create_place_title()} text={m.create_place_text()} />
+					<div className="flex flex-col gap-3 px-4">
+						<Input
+							value={location}
+							maxLength={MAX_LOCATION_LENGTH}
+							placeholder={m.event_location_placeholder()}
+							aria-label={m.event_location_label()}
+							className="text-base px-4 py-2"
+							onChange={e => setLocation(e.target.value)}
+						/>
+					</div>
+				</ScrollFadeIn>
+			)}
 
-			<ScrollFadeIn from="left" className="mt-16">
-				<Accordion
-					key="Advanced"
-					title={m.create_advanced()}
-					body={
-						<div className="px-6 mb-2">
-							{/* start of time increment */}
-							<div className="mb-4">
-								<div className="flex flex-row items-center mb-1">
-									<p className="mr-3 text-lg font-semibold">{m.create_time_increment_label()}</p>
-									<Select
-										value={timeIncrement.toString()}
-										onValueChange={value => setTimeIncrement(parseInt(value))}
-									>
-										<SelectTrigger>
-											<SelectValue />
-										</SelectTrigger>
-										<SelectContent>
-											<SelectGroup>
-												<SelectItem value="15">15 min</SelectItem>
-												<SelectItem value="30">30 min</SelectItem>
-												<SelectItem value="60">60 min</SelectItem>
-											</SelectGroup>
-										</SelectContent>
-									</Select>
-								</div>
+			{hasPlace && (
+				<ScrollFadeIn from="right" className="mt-16">
+					<ComponentExplainer title={m.create_online_title()} text={m.create_online_text()} />
+					<div className="flex flex-col gap-3 px-4">
+						<Input
+							type="url"
+							inputMode="url"
+							value={onlineUrl}
+							maxLength={2000}
+							placeholder={m.event_online_url_placeholder()}
+							aria-label={m.event_online_url_label()}
+							aria-invalid={onlineUrlInvalid || undefined}
+							className="text-base px-4 py-2"
+							onChange={e => setOnlineUrl(e.target.value)}
+						/>
+						{onlineUrlInvalid && (
+							<p className="text-sm text-secondary">{m.event_online_url_invalid()}</p>
+						)}
+					</div>
+				</ScrollFadeIn>
+			)}
+
+			{(hasTimes || FEATURES.timezonePicker) && (
+				<ScrollFadeIn from="left" className="mt-16">
+					<Accordion
+						key="Advanced"
+						title={m.create_advanced()}
+						body={
+							<div className="px-6 mb-2">
+								{/* Time step: only types with times have slots to step through */}
 								{hasTimes && (
-									<p className="text-sm text-info">
-										{m.create_time_increment_example({
-											increment: timeIncrement,
-											slots: timeIncrementSlots({
-												startHour: startTime,
-												endHour: endTime,
+									<div className="mb-4">
+										<div className="flex flex-row items-center mb-1">
+											<p className="mr-3 text-lg font-semibold">
+												{m.create_time_increment_label()}
+											</p>
+											<Select
+												value={timeIncrement.toString()}
+												onValueChange={value => setTimeIncrement(parseInt(value))}
+											>
+												<SelectTrigger>
+													<SelectValue />
+												</SelectTrigger>
+												<SelectContent>
+													<SelectGroup>
+														<SelectItem value="15">15 min</SelectItem>
+														<SelectItem value="30">30 min</SelectItem>
+														<SelectItem value="60">60 min</SelectItem>
+													</SelectGroup>
+												</SelectContent>
+											</Select>
+										</div>
+										<p className="text-sm text-info">
+											{m.create_time_increment_example({
 												increment: timeIncrement,
-												timeFormat24: user?.timeFormat24 ?? true,
-											}),
-										})}
-									</p>
+												slots: timeIncrementSlots({
+													startHour: startTime,
+													endHour: endTime,
+													increment: timeIncrement,
+													timeFormat24: user?.timeFormat24 ?? true,
+												}),
+											})}
+										</p>
+									</div>
+								)}
+
+								{FEATURES.timezonePicker && (
+									<div>
+										<p className="mb-2 text-lg font-semibold">{m.create_timezone()}</p>
+										<Select value={timezone} onValueChange={value => setTimezone(value)}>
+											<SelectTrigger>
+												<SelectValue />
+											</SelectTrigger>
+											<SelectContent>
+												<SelectGroup>
+													{Intl.supportedValuesOf("timeZone").map(_timezone => {
+														return (
+															<SelectItem key={_timezone} value={_timezone}>
+																{_timezone}
+															</SelectItem>
+														);
+													})}
+												</SelectGroup>
+											</SelectContent>
+										</Select>
+									</div>
 								)}
 							</div>
-
-							<div>
-								<p className="mb-2 text-lg font-semibold">{m.create_timezone()}</p>
-								<Select value={timezone} onValueChange={value => setTimezone(value)}>
-									<SelectTrigger>
-										<SelectValue />
-									</SelectTrigger>
-									<SelectContent>
-										<SelectGroup>
-											{Intl.supportedValuesOf("timeZone").map(_timezone => {
-												return (
-													<SelectItem key={_timezone} value={_timezone}>
-														{_timezone}
-													</SelectItem>
-												);
-											})}
-										</SelectGroup>
-									</SelectContent>
-								</Select>
-							</div>
-						</div>
-					}
-				/>
-			</ScrollFadeIn>
+						}
+					/>
+				</ScrollFadeIn>
+			)}
 			<ScrollFadeIn from="bottom" className="flex justify-center mt-16 mb-12">
 				<Button
 					disabled={

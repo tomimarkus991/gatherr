@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../dialog";
 import { Input } from "../../input";
 import { Label } from "../../label";
 import { Textarea } from "../../textarea";
+import { AnswerByPicker } from "../create/AnswerByPicker";
 
 interface Props {
 	shortId: string;
@@ -18,6 +19,8 @@ interface Props {
 	timezone: string;
 	location: string;
 	onlineUrl: string;
+	/** Trips have no meeting place, so the place fields are hidden. */
+	isTrip: boolean;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 }
@@ -30,6 +33,7 @@ export const EditEventDialog = ({
 	timezone,
 	location,
 	onlineUrl,
+	isTrip,
 	open,
 	onOpenChange,
 }: Props) => {
@@ -43,7 +47,7 @@ export const EditEventDialog = ({
 	const [draftDescription, setDraftDescription] = useState(description);
 	const [draftLocation, setDraftLocation] = useState(location);
 	const [draftOnlineUrl, setDraftOnlineUrl] = useState(onlineUrl);
-	const onlineUrlInvalid = !isValidOnlineUrl(draftOnlineUrl);
+	const onlineUrlInvalid = !isTrip && !isValidOnlineUrl(draftOnlineUrl);
 	const [draftAnswerBy, setDraftAnswerBy] = useState(answerBy ?? "");
 	// Today or later; a deadline that has already passed can be kept as it is.
 	const today = todayIn(timezone);
@@ -86,7 +90,8 @@ export const EditEventDialog = ({
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent
-				className="w-[calc(100%-2rem)] max-w-md"
+				// The deadline calendar makes the form taller than a phone; scroll inside the dialog
+				className="w-[calc(100%-2rem)] max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto"
 				showCloseButton
 				aria-describedby={undefined}
 			>
@@ -113,41 +118,46 @@ export const EditEventDialog = ({
 						/>
 					</div>
 					<div className="flex flex-col gap-2">
-						<Label htmlFor={answerById}>{m.create_answer_by_label()}</Label>
-						<Input
-							id={answerById}
-							type="date"
-							min={minAnswerBy}
+						<p id={answerById} className="text-sm leading-none font-medium">
+							{m.create_answer_by_label()}
+						</p>
+						<AnswerByPicker
 							value={draftAnswerBy}
-							onChange={e => setDraftAnswerBy(e.target.value)}
+							onChange={setDraftAnswerBy}
+							min={minAnswerBy}
+							labelledBy={answerById}
 						/>
 					</div>
-					<div className="flex flex-col gap-2">
-						<Label htmlFor={locationId}>{m.event_location_label()}</Label>
-						<Input
-							id={locationId}
-							value={draftLocation}
-							maxLength={MAX_LOCATION_LENGTH}
-							placeholder={m.event_location_placeholder()}
-							onChange={e => setDraftLocation(e.target.value)}
-						/>
-					</div>
-					<div className="flex flex-col gap-2">
-						<Label htmlFor={onlineUrlId}>{m.event_online_url_label()}</Label>
-						<Input
-							id={onlineUrlId}
-							type="url"
-							inputMode="url"
-							value={draftOnlineUrl}
-							maxLength={2000}
-							placeholder={m.event_online_url_placeholder()}
-							aria-invalid={onlineUrlInvalid || undefined}
-							onChange={e => setDraftOnlineUrl(e.target.value)}
-						/>
-						{onlineUrlInvalid && (
-							<p className="text-sm text-secondary">{m.event_online_url_invalid()}</p>
-						)}
-					</div>
+					{!isTrip && (
+						<>
+							<div className="flex flex-col gap-2">
+								<Label htmlFor={locationId}>{m.event_location_label()}</Label>
+								<Input
+									id={locationId}
+									value={draftLocation}
+									maxLength={MAX_LOCATION_LENGTH}
+									placeholder={m.event_location_placeholder()}
+									onChange={e => setDraftLocation(e.target.value)}
+								/>
+							</div>
+							<div className="flex flex-col gap-2">
+								<Label htmlFor={onlineUrlId}>{m.event_online_url_label()}</Label>
+								<Input
+									id={onlineUrlId}
+									type="url"
+									inputMode="url"
+									value={draftOnlineUrl}
+									maxLength={2000}
+									placeholder={m.event_online_url_placeholder()}
+									aria-invalid={onlineUrlInvalid || undefined}
+									onChange={e => setDraftOnlineUrl(e.target.value)}
+								/>
+								{onlineUrlInvalid && (
+									<p className="text-sm text-secondary">{m.event_online_url_invalid()}</p>
+								)}
+							</div>
+						</>
+					)}
 					<Button
 						type="submit"
 						size="sm"

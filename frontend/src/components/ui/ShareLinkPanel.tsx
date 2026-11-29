@@ -10,6 +10,8 @@ interface Props {
 	shortId: string;
 	eventName: string;
 	className?: string;
+	/** "dark" when the panel sits on bg-canvas, like the share dialog. */
+	buttonVariant?: "dark" | "gray";
 }
 
 /** A phone: the Web Share API exists and the main pointer is a finger. Desktop browsers with share stay copy-only. */
@@ -17,7 +19,12 @@ const isPhone = () =>
 	typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches;
 
 /** The event link as text with a copy button; on phones also the share sheet and WhatsApp, Telegram and Messenger. */
-export const ShareLinkPanel = ({ shortId, eventName, className }: Props) => {
+export const ShareLinkPanel = ({
+	shortId,
+	eventName,
+	className,
+	buttonVariant = "gray",
+}: Props) => {
 	const [phone, setPhone] = useState(false);
 	useEffect(() => setPhone(isPhone()), []);
 
@@ -66,7 +73,7 @@ export const ShareLinkPanel = ({ shortId, eventName, className }: Props) => {
 							target="_blank"
 							rel="noopener noreferrer"
 							aria-label={label}
-							className={buttonVariants({ variant: "gray", size: "small" })}
+							className={buttonVariants({ variant: buttonVariant, size: "small" })}
 						>
 							<Icon className="size-6" />
 						</a>

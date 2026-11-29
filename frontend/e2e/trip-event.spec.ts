@@ -8,18 +8,12 @@ test("organiser creates a trip, answers it, sees the best range and confirms it"
 	await page.goto("/create?name=Rome%20trip");
 	await page.getByRole("tab", { name: "Trip", exact: true }).click();
 	const picker = page.getByTestId("trip-range-picker");
-	await expect(picker.getByText("Pick a start day, then an end day")).toBeVisible();
+	await expect(picker.getByText("Tap the days of each trip option")).toBeVisible();
 
-	// Next month: every day is in the future. Start day, then end day; the same day twice is one day.
+	// Next month: every day is in the future. Each run of tapped days is one option.
 	await page.locator("button:has(svg.lucide-chevron-right)").first().click();
 	const days = page.locator("[data-date]");
-	await days.nth(8).click();
-	await expect(picker.getByText("Now pick the end day")).toBeVisible();
-	await days.nth(10).click();
-	await days.nth(15).click();
-	await days.nth(19).click();
-	await days.nth(22).click();
-	await days.nth(22).click();
+	for (const i of [8, 9, 10, 15, 16, 17, 18, 19, 22]) await days.nth(i).click();
 
 	const options = picker.locator("li[data-range]");
 	await expect(options).toHaveCount(3);
@@ -115,4 +109,35 @@ test("a participant answers a trip and the results move", async ({ signedIn: pag
 	// A tie: both ranges with the most Yes answers are best.
 	await expect(results.locator("li[data-best]")).toHaveCount(2);
 	await expect(results.locator('li[data-range="23122026-26122026"]')).toContainText("0 / 3 yes");
+});
+
+test("trip days toggle like the date calendar; each run of days is one option, across months", async ({
+	signedIn: page,
+}) => {
+	await page.goto("/create?name=Ski%20trip");
+	await page.getByRole("tab", { name: "Trip", exact: true }).click();
+	const picker = page.getByTestId("trip-range-picker");
+	const nextMonth = picker.locator("button:has(svg.lucide-chevron-right)").first();
+	const days = picker.locator("[data-date]");
+	const options = picker.locator("li[data-range]");
+
+	// Three days, then the next month, then three more: two 3-day options, nothing in between.
+	await nextMonth.click();
+	for (const i of [5, 6, 7]) await days.nth(i).click();
+	await nextMonth.click();
+	for (const i of [5, 6, 7]) await days.nth(i).click();
+	await expect(options).toHaveCount(2);
+	await expect(options.nth(0)).toContainText("3 days");
+	await expect(options.nth(1)).toContainText("3 days");
+
+	// Tapping a picked day unpicks it, splitting that option in two.
+	await days.nth(6).click();
+	await expect(options).toHaveCount(3);
+	await expect(options.nth(1)).toContainText("1 day");
+	await expect(options.nth(2)).toContainText("1 day");
+
+	// A week button picks the whole week as one option.
+	await picker.getByRole("button", { name: /^W\d+$/ }).nth(3).click();
+	await expect(options).toHaveCount(4);
+	await expect(options.nth(3)).toContainText("7 days");
 });

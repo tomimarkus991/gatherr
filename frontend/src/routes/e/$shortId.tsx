@@ -177,6 +177,7 @@ function RouteComponent() {
 				timezone={event.details.timezone ?? "UTC"}
 				location={event.details.location ?? ""}
 				onlineUrl={event.details.onlineUrl ?? ""}
+				isTrip={isTrip}
 				open={isEditOpen}
 				onOpenChange={setIsEditOpen}
 			/>

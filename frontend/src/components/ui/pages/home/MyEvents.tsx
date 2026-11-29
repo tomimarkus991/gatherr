@@ -1,5 +1,6 @@
 /** biome-ignore-all lint/a11y/useKeyWithClickEvents: <explanation> */
 /** biome-ignore-all lint/a11y/noStaticElementInteractions: <explanation> */
+
 import { Link } from "@tanstack/react-router";
 import {
 	CalendarCheckIcon,
@@ -17,6 +18,7 @@ import { useGetMe } from "../../../../hooks/query/useGetMe";
 import { useGetMyEvents } from "../../../../hooks/query/useGetMyEvents";
 import { answerByDate, isAnswerByPassed } from "../../../../lib/answerBy";
 import { type EventStatus, eventStatus, formatCreatedDate } from "../../../../lib/eventStatus";
+import { formatDayMonth } from "../../../../lib/shortMonths";
 import { cn } from "../../../../lib/utils";
 import { m } from "../../../../paraglide/messages";
 import { getLocale } from "../../../../paraglide/runtime";
@@ -64,9 +66,7 @@ const EventMeta = ({
 	const rsvpLabel = status === "decided" && rsvp ? RSVP[rsvp]() : null;
 	const deadline =
 		status === "open" && answerBy && !isAnswerByPassed(answerBy, timezone ?? "UTC")
-			? new Intl.DateTimeFormat(getLocale(), { day: "numeric", month: "short" }).format(
-					answerByDate(answerBy),
-				)
+			? formatDayMonth(answerByDate(answerBy), getLocale())
 			: null;
 	return (
 		<p className="flex items-center gap-1.5 text-xs mt-1" data-testid="event-meta">
