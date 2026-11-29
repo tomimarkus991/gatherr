@@ -2,7 +2,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { format, isBefore, setMinutes, startOfDay, subDays } from "date-fns";
 import { User } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { ScrollFadeIn } from "../components/animations/ScrollFadeIn";
 import { GoogleIcon } from "../components/icons/GoogleIcon";
 import { Accordion } from "../components/ui/accordion";
@@ -17,7 +17,7 @@ import {
 } from "../components/ui/dialog";
 import { Input } from "../components/ui/input";
 import { Navbar } from "../components/ui/navbar";
-import { AnswerByPicker } from "../components/ui/pages/create/AnswerByPicker";
+import { AnswerByDialog } from "../components/ui/pages/create/AnswerByDialog";
 import { ChooseEventTypeSlider } from "../components/ui/pages/create/ChooseEventTypeSlider";
 import { END_TIME, START_TIME, TimeSlider } from "../components/ui/pages/create/TimeSlider";
 import { isValidTripLink, type TripRange } from "../components/ui/pages/create/TripRangePicker";
@@ -130,7 +130,8 @@ function Create() {
 	const [tripRanges, setTripRanges] = useState<TripRange[]>(draft?.tripRanges ?? []);
 	/** Optional answer deadline, "yyyy-MM-dd"; today or later in the event timezone (issue #152). */
 	const [answerBy, setAnswerBy] = useState("");
-	const answerById = useId();
+	// "Create Event" first asks for the optional deadline; the popup's buttons create the event.
+	const [isAnswerByOpen, setIsAnswerByOpen] = useState(false);
 	const [location, setLocation] = useState(draft?.location ?? "");
 	const [onlineUrl, setOnlineUrl] = useState(draft?.onlineUrl ?? "");
 	// A trip has no meeting place; each date range carries its own link instead.
@@ -230,14 +231,14 @@ function Create() {
 		return Object.keys(details).length > 0 ? details : undefined;
 	};
 
-	const eventPayload = () => ({
+	const eventPayload = (deadline = answerBy) => ({
 		name,
 		type: eventType,
 		times: calculateTimes() ?? [],
 		timeIncrement,
 		timezone,
 		...(eventType === "DATE_RANGES" && { rangeDetails: rangeDetails() }),
-		...(answerBy && { answerBy }),
+		...(deadline && { answerBy: deadline }),
 		...(hasPlace && location.trim() && { location: location.trim() }),
 		...(hasPlace && onlineUrl.trim() && { onlineUrl: onlineUrl.trim() }),
 	});
@@ -276,19 +277,6 @@ function Create() {
 					</ScrollFadeIn>
 				)}
 			</div>
-
-			<ScrollFadeIn from="right" className="mt-16 flex flex-col gap-2">
-				<p id={answerById} className="text-lg font-semibold">
-					{m.create_answer_by_label()}
-				</p>
-				<AnswerByPicker
-					value={answerBy}
-					onChange={setAnswerBy}
-					min={todayIn(timezone)}
-					labelledBy={answerById}
-				/>
-				<p className="text-sm text-info">{m.create_answer_by_hint()}</p>
-			</ScrollFadeIn>
 
 			{hasPlace && (
 				<ScrollFadeIn from="left" className="mt-16">
@@ -410,18 +398,28 @@ function Create() {
 						(eventType === "DATE_RANGES" &&
 							(tripRanges.length === 0 || tripRanges.some(range => !isValidTripLink(range.link))))
 					}
-					onClick={() => {
-						if (!user) {
-							setPendingCreate(true);
-							setIsLoginModalOpen(true);
-							return;
-						}
-						createEvent(eventPayload(), { onSuccess: clearDraft });
-					}}
+					onClick={() => setIsAnswerByOpen(true)}
 				>
 					{m.create_event_button()}
 				</Button>
 			</ScrollFadeIn>
+
+			<AnswerByDialog
+				open={isAnswerByOpen}
+				onOpenChange={setIsAnswerByOpen}
+				min={todayIn(timezone)}
+				onCreate={deadline => {
+					setIsAnswerByOpen(false);
+					setAnswerBy(deadline);
+					if (!user) {
+						// Created by the effect once signed in, with the deadline from state.
+						setPendingCreate(true);
+						setIsLoginModalOpen(true);
+						return;
+					}
+					createEvent(eventPayload(deadline), { onSuccess: clearDraft });
+				}}
+			/>
 
 			<Dialog open={isLoginModalOpen} onOpenChange={setIsLoginModalOpen}>
 				<DialogContent className="max-w-sm" showCloseButton={true}>

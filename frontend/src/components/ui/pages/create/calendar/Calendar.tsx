@@ -64,6 +64,8 @@ const weekPrefix = getLocale() === "et" ? "N" : "W";
 
 export const Calendar = ({ selected, setSelected, onDateClick, minDate }: Props) => {
 	const { data: me } = useGetMe();
+	// Single-pick mode has no week buttons, so no column for them either.
+	const columns = onDateClick ? "grid-cols-7" : "grid-cols-[2rem_repeat(7,1fr)]";
 
 	const [isAnimating, setIsAnimating] = useState(false);
 	const [direction, setDirection] = useState<number>();
@@ -169,8 +171,8 @@ export const Calendar = ({ selected, setSelected, onDateClick, minDate }: Props)
 				</header>
 			</div>
 
-			<div className="grid grid-cols-[2rem_repeat(7,1fr)] font-semibold mb-2">
-				<div />
+			<div className={cn("grid font-semibold mb-2", columns)}>
+				{!onDateClick && <div />}
 				{days.map((day, index) => (
 					<div key={day + index} className="flex justify-center">
 						<p className="text-content">{day}</p>
@@ -207,13 +209,8 @@ export const Calendar = ({ selected, setSelected, onDateClick, minDate }: Props)
 							futureDays.every(d => selected.some(s => s.getTime() === d.getTime()));
 
 						return (
-							<div
-								key={week.toISOString()}
-								className={cn("grid grid-cols-[2rem_repeat(7,1fr)] gap-0.5 h-10")}
-							>
-								{onDateClick ? (
-									<div />
-								) : (
+							<div key={week.toISOString()} className={cn("grid gap-0.5 h-10", columns)}>
+								{!onDateClick && (
 									<Button
 										variant="dark"
 										type="button"

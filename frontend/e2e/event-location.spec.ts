@@ -32,6 +32,7 @@ test("organiser sets a location and online link on create; a participant sees Op
 	await page.getByLabel("Location").fill(LOCATION);
 	await onlineLink.fill(MEET);
 	await page.getByRole("button", { name: "Create Event" }).click();
+	await page.getByRole("dialog", { name: "Add an answer-by date?" }).getByRole("button", { name: "Skip" }).click();
 
 	await expect(page).toHaveURL(/\/e\/[\w-]+\?fromCreate=true$/);
 	await expect(page.getByRole("dialog", { name: "Share this event with your friends" })).toBeVisible();
@@ -66,6 +67,7 @@ test("organiser changes the location and online link in the Edit dialog; the hom
 	await page.locator("[data-date]").nth(10).click();
 	await page.getByLabel("Location").fill("Old library");
 	await page.getByRole("button", { name: "Create Event" }).click();
+	await page.getByRole("dialog", { name: "Add an answer-by date?" }).getByRole("button", { name: "Skip" }).click();
 	await expect(page.getByRole("dialog", { name: "Share this event with your friends" })).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(page).toHaveURL(/\/e\/[\w-]+$/);

@@ -26,8 +26,8 @@ async function answerByDay(scope: Locator, value: string) {
 	return day;
 }
 
-/** Like createEvent in fixtures, with an answer deadline set on the create page. */
-async function createEventWithDeadline(page: Page, name: string, answerBy: string) {
+/** Picks a day on the create page and presses Create Event, which opens the answer-by popup. */
+async function openAnswerByPopup(page: Page, name: string) {
 	await page.goto("/");
 	await expect(async () => {
 		await page.getByPlaceholder(/Team meeting/).fill(name);
@@ -37,14 +37,32 @@ async function createEventWithDeadline(page: Page, name: string, answerBy: strin
 
 	await page.locator("button:has(svg.lucide-chevron-right)").first().click();
 	await page.locator("[data-date]").nth(10).click();
-	await (await answerByDay(page.locator("main"), answerBy)).click();
 	await page.getByRole("button", { name: "Create Event" }).click();
+	const popup = page.getByRole("dialog", { name: "Add an answer-by date?" });
+	await expect(popup).toBeVisible();
+	return popup;
+}
 
+/** Closes the share prompt the event page opens after create. */
+async function closeSharePrompt(page: Page) {
 	await expect(page).toHaveURL(/\/e\/[\w-]+\?fromCreate=true$/);
 	await expect(page.getByRole("dialog", { name: "Share this event with your friends" })).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(page).toHaveURL(/\/e\/[\w-]+$/);
 }
+
+/** Like createEvent in fixtures, with an answer deadline picked in the popup. */
+async function createEventWithDeadline(page: Page, name: string, answerBy: string) {
+	const popup = await openAnswerByPopup(page, name);
+	await (await answerByDay(popup, answerBy)).click();
+	await popup.getByRole("button", { name: "Create Event" }).click();
+	await closeSharePrompt(page);
+}
+
+test("the create page has no answer-by calendar; it waits in the popup", async ({ signedIn: page }) => {
+	await page.goto("/create?name=Quiz");
+	await expect(page.getByTestId("answer-by-picker")).toHaveCount(0);
+});
 
 test("organiser sets a deadline on create; the event page shows it with the answered count", async ({
 	signedIn: page,
@@ -66,21 +84,61 @@ test("organiser sets a deadline on create; the event page shows it with the answ
 	await expect(card.getByTestId("event-answer-by")).toHaveText(`Answer by ${deadline.short}`);
 });
 
-test("organiser changes and then removes the deadline in the edit dialog", async ({ signedIn: page }) => {
-	await createEventWithDeadline(page, "Movie night", tallinnDate(2).value);
+test("the popup's Create waits for a day; Skip creates the event without a deadline", async ({
+	signedIn: page,
+}) => {
+	const popup = await openAnswerByPopup(page, "Board games");
+	await expect(popup.getByRole("button", { name: "Create Event" })).toBeDisabled();
+	await popup.getByRole("button", { name: "Skip" }).click();
+	await closeSharePrompt(page);
+	await expect(page.getByTestId("answer-by")).toHaveCount(0);
+});
+
+test("closing the popup stays on the create page with the picked days kept", async ({ signedIn: page }) => {
+	const popup = await openAnswerByPopup(page, "Picnic");
+	await page.keyboard.press("Escape");
+	await expect(popup).toBeHidden();
+	await expect(page).toHaveURL(/\/create\?name=Picnic/);
+	await expect(page.locator("[data-date]").nth(10)).toHaveAttribute("aria-pressed", "true");
+});
+
+test("the answer-by calendar has no empty week column: the days fill its width", async ({
+	signedIn: page,
+}) => {
+	const popup = await openAnswerByPopup(page, "Layout");
+	const picker = popup.getByTestId("answer-by-picker");
+	const pickerBox = await picker.boundingBox();
+	// Every day cell, past ones too (those have no data-date); the first 7 are the first week.
+	const days = picker.locator("button[aria-pressed]");
+	const firstDay = await days.first().boundingBox();
+	const lastDay = await days.nth(6).boundingBox();
+	if (!pickerBox || !firstDay || !lastDay) throw new Error("calendar not laid out");
+	// Equal space left and right of the day grid (the fieldset padding), not a 2rem gap on the left.
+	const left = firstDay.x - pickerBox.x;
+	const right = pickerBox.x + pickerBox.width - (lastDay.x + lastDay.width);
+	expect(Math.abs(left - right)).toBeLessThanOrEqual(2);
+});
+
+test("edit dialog: the date button opens the calendar, a pick closes it, Remove clears it", async ({
+	signedIn: page,
+}) => {
+	const first = tallinnDate(2);
+	await createEventWithDeadline(page, "Movie night", first.value);
 	const later = tallinnDate(5);
 
 	await page.getByRole("button", { name: "Edit" }).click();
 	const dialog = page.getByRole("dialog", { name: "Edit event" });
+	await expect(dialog.getByTestId("answer-by-picker")).toHaveCount(0);
+	await dialog.getByRole("button", { name: first.long }).click();
 	await (await answerByDay(dialog, later.value)).click();
+	await expect(dialog.getByTestId("answer-by-picker")).toHaveCount(0);
+	await expect(dialog.getByRole("button", { name: later.long })).toBeVisible();
 	await dialog.getByRole("button", { name: "Save" }).click();
 	await expect(page.getByTestId("answer-by")).toContainText(`Answer by ${later.long}`);
 
 	await page.getByRole("button", { name: "Edit" }).click();
-	// The current deadline is picked; tapping it again removes it.
-	const picked = await answerByDay(dialog, later.value);
-	await expect(picked).toHaveAttribute("aria-pressed", "true");
-	await picked.click();
+	await dialog.getByRole("button", { name: "Remove" }).click();
+	await expect(dialog.getByRole("button", { name: "Add deadline" })).toBeVisible();
 	await dialog.getByRole("button", { name: "Save" }).click();
 	await expect(dialog).toBeHidden();
 	await expect(page.getByTestId("answer-by")).toHaveCount(0);

@@ -33,6 +33,7 @@ test("organiser creates a trip, answers it, sees the best range and confirms it"
 		req => req.method() === "POST" && req.url().endsWith("/api/v1/events"),
 	);
 	await page.getByRole("button", { name: "Create Event" }).click();
+	await page.getByRole("dialog", { name: "Add an answer-by date?" }).getByRole("button", { name: "Skip" }).click();
 	const body = (await create).postDataJSON();
 	expect(body.type).toBe("DATE_RANGES");
 	expect(body.times).toHaveLength(3);

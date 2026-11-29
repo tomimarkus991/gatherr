@@ -1,6 +1,8 @@
+import { format } from "date-fns";
+import { CalendarIcon } from "lucide-react";
 import { type FormEvent, useEffect, useId, useState } from "react";
 import { useUpdateEvent } from "../../../../hooks/mutation/useUpdateEvent";
-import { todayIn } from "../../../../lib/answerBy";
+import { answerByDate, todayIn } from "../../../../lib/answerBy";
 import { isValidOnlineUrl, MAX_LOCATION_LENGTH } from "../../../../lib/eventPlace";
 import { m } from "../../../../paraglide/messages";
 import { Button } from "../../button";
@@ -9,6 +11,7 @@ import { Input } from "../../input";
 import { Label } from "../../label";
 import { Textarea } from "../../textarea";
 import { AnswerByPicker } from "../create/AnswerByPicker";
+import { dateFnsLocale } from "../create/calendar/Calendar";
 
 interface Props {
 	shortId: string;
@@ -49,6 +52,8 @@ export const EditEventDialog = ({
 	const [draftOnlineUrl, setDraftOnlineUrl] = useState(onlineUrl);
 	const onlineUrlInvalid = !isTrip && !isValidOnlineUrl(draftOnlineUrl);
 	const [draftAnswerBy, setDraftAnswerBy] = useState(answerBy ?? "");
+	// The deadline calendar opens from the date button and closes again after a pick.
+	const [isAnswerByOpen, setIsAnswerByOpen] = useState(false);
 	// Today or later; a deadline that has already passed can be kept as it is.
 	const today = todayIn(timezone);
 	const minAnswerBy = answerBy && answerBy < today ? answerBy : today;
@@ -59,6 +64,7 @@ export const EditEventDialog = ({
 			setDraftName(name);
 			setDraftDescription(description);
 			setDraftAnswerBy(answerBy ?? "");
+			setIsAnswerByOpen(false);
 			setDraftLocation(location);
 			setDraftOnlineUrl(onlineUrl);
 		}
@@ -121,12 +127,46 @@ export const EditEventDialog = ({
 						<p id={answerById} className="text-sm leading-none font-medium">
 							{m.create_answer_by_label()}
 						</p>
-						<AnswerByPicker
-							value={draftAnswerBy}
-							onChange={setDraftAnswerBy}
-							min={minAnswerBy}
-							labelledBy={answerById}
-						/>
+						<div className="flex flex-row items-center gap-3">
+							<Button
+								variant="dark"
+								size="sm"
+								aria-labelledby={`${answerById} ${answerById}-value`}
+								aria-expanded={isAnswerByOpen}
+								className="flex flex-row items-center gap-2 border-b-4"
+								onClick={() => setIsAnswerByOpen(open => !open)}
+							>
+								<CalendarIcon className="size-5 text-primary" aria-hidden />
+								<span id={`${answerById}-value`}>
+									{draftAnswerBy
+										? format(answerByDate(draftAnswerBy), "EEE d MMM", { locale: dateFnsLocale })
+										: m.event_answer_by_add()}
+								</span>
+							</Button>
+							{draftAnswerBy && (
+								<button
+									type="button"
+									className="text-sm text-info underline underline-offset-4 cursor-pointer"
+									onClick={() => {
+										setDraftAnswerBy("");
+										setIsAnswerByOpen(false);
+									}}
+								>
+									{m.event_answer_by_remove()}
+								</button>
+							)}
+						</div>
+						{isAnswerByOpen && (
+							<AnswerByPicker
+								value={draftAnswerBy}
+								onChange={value => {
+									setDraftAnswerBy(value);
+									setIsAnswerByOpen(false);
+								}}
+								min={minAnswerBy}
+								labelledBy={answerById}
+							/>
+						)}
 					</div>
 					{!isTrip && (
 						<>
