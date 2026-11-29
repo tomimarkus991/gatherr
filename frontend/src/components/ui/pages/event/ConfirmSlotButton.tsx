@@ -14,6 +14,8 @@ interface Props {
 	/** The event slot key (in the event timezone), e.g. "1900-13052026". */
 	slot: string;
 	eventTimezone: string;
+	/** Nobody is available at this slot yet: the button turns dark so it doesn't invite confirming. */
+	nobodyAvailable?: boolean;
 	onConfirmed: () => void;
 }
 
@@ -38,7 +40,13 @@ export function readableSlot(slot: string): string {
 }
 
 /** The organiser's "Confirm this time" action in a group heatmap slot. */
-export const ConfirmSlotButton = ({ shortId, slot, eventTimezone, onConfirmed }: Props) => {
+export const ConfirmSlotButton = ({
+	shortId,
+	slot,
+	eventTimezone,
+	nobodyAvailable,
+	onConfirmed,
+}: Props) => {
 	const { mutate: confirm, isPending } = useConfirmEvent();
 	const userTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 	const when = readableSlot(slot) + (userTz === eventTimezone ? "" : ` (${eventTimezone})`);
@@ -59,7 +67,13 @@ export const ConfirmSlotButton = ({ shortId, slot, eventTimezone, onConfirmed }:
 		);
 
 	return (
-		<Button size="xs" className="mt-4 w-full" disabled={isPending} onClick={handleClick}>
+		<Button
+			size="xs"
+			variant={nobodyAvailable ? "dark" : undefined}
+			className="mt-4 w-full"
+			disabled={isPending}
+			onClick={handleClick}
+		>
 			<CalendarCheckIcon className="size-4 mr-2 shrink-0" />
 			{m.event_confirm_button({ when })}
 		</Button>

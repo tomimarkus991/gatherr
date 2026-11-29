@@ -573,6 +573,7 @@ export const HeatmapTabs = ({
 																shortId={shortId}
 																slot={realSlot}
 																eventTimezone={eventTz}
+																nobodyAvailable={(slot?.users?.length ?? 0) === 0}
 																onConfirmed={() => setOpenSlot(null)}
 															/>
 														)}

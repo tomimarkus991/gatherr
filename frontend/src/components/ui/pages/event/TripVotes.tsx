@@ -4,6 +4,7 @@ import type { components } from "../../../../api/types.gen";
 import { useGetEvent } from "../../../../hooks/query/useGetEvent";
 import { useGetMe } from "../../../../hooks/query/useGetMe";
 import { bestRanges, formatRange, rangeLength } from "../../../../lib/dateRange";
+import { formatPrice } from "../../../../lib/tripPrice";
 import { cn } from "../../../../lib/utils";
 import { m } from "../../../../paraglide/messages";
 import { GradientIcon } from "../../../icons/GradientIcon";
@@ -37,6 +38,17 @@ const RangeHeading = ({ range, detail }: { range: string; detail?: RangeDetail }
 				</span>
 			</p>
 			{detail?.label && <p className="text-sm break-words">{detail.label}</p>}
+			{(detail?.price != null || detail?.airline) && (
+				<p className="text-sm text-info">
+					{[
+						detail.price != null &&
+							m.event_trip_price({ price: formatPrice(detail.price, detail.currency ?? "EUR") }),
+						detail.airline === "Other" ? m.create_trip_airline_other() : detail.airline,
+					]
+						.filter(Boolean)
+						.join(" · ")}
+				</p>
+			)}
 			{link && (
 				<a
 					href={link}
@@ -196,6 +208,7 @@ export const TripVotes = ({
 										shortId={shortId}
 										slot={range}
 										eventTimezone={eventTz}
+										nobodyAvailable={count === 0}
 										onConfirmed={() => {}}
 									/>
 								)}

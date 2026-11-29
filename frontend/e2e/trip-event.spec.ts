@@ -92,7 +92,7 @@ test("a participant answers a trip and the results move", async ({ signedIn: pag
 
 	const answers = page.getByTestId("trip-answers");
 	await expect(answers.locator('li[data-range="01122026-03122026"]')).toContainText(
-		"Rome, Ryanair €89",
+		"€89.00 per person · Ryanair",
 	);
 	await answers
 		.locator('li[data-range="01122026-03122026"]')
@@ -141,4 +141,49 @@ test("trip days toggle like the date calendar; each run of days is one option, a
 	await picker.getByRole("button", { name: /^W\d+$/ }).nth(3).click();
 	await expect(options).toHaveCount(4);
 	await expect(options.nth(3)).toContainText("7 days");
+});
+
+test("trip options take a price per person (EUR by default) and an airline", async ({ signedIn: page }) => {
+	await page.goto("/create?name=Rome%20trip");
+	await page.getByRole("tab", { name: "Trip", exact: true }).click();
+	const picker = page.getByTestId("trip-range-picker");
+	await page.locator("button:has(svg.lucide-chevron-right)").first().click();
+	const days = page.locator("[data-date]");
+	for (const i of [8, 9, 15, 16, 22]) await days.nth(i).click();
+	const options = picker.locator("li[data-range]");
+	await expect(options).toHaveCount(3);
+
+	// EUR unless another currency is picked; a comma works as the decimal mark.
+	await expect(options.nth(0).getByRole("combobox", { name: "Currency" })).toHaveText("EUR");
+	await options.nth(0).getByPlaceholder("Price per person").fill("89");
+	const price = options.nth(1).getByPlaceholder("Price per person");
+	await price.fill("12x");
+	await expect(picker.getByText("Enter a price like 89 or 89.50")).toBeVisible();
+	await expect(page.getByRole("button", { name: "Create Event" })).toBeDisabled();
+	await price.fill("120,5");
+	await options.nth(1).getByRole("combobox", { name: "Currency" }).click();
+	await page.getByRole("option", { name: "USD" }).click();
+	await options.nth(1).getByRole("combobox", { name: "Airline" }).click();
+	await page.getByRole("option", { name: "airBaltic" }).click();
+	await options.nth(2).getByRole("combobox", { name: "Airline" }).click();
+	await page.getByRole("option", { name: "Ryanair" }).click();
+
+	const create = page.waitForRequest(
+		req => req.method() === "POST" && req.url().endsWith("/api/v1/events"),
+	);
+	await page.getByRole("button", { name: "Create Event" }).click();
+	await page.getByRole("dialog", { name: "Add an answer-by date?" }).getByRole("button", { name: "Skip" }).click();
+	const body = (await create).postDataJSON();
+	const [first, second, third] = body.times as string[];
+	expect(body.rangeDetails).toEqual({
+		[first]: { price: 89, currency: "EUR" },
+		[second]: { price: 120.5, currency: "USD", airline: "airBaltic" },
+		[third]: { airline: "Ryanair" },
+	});
+
+	await page.keyboard.press("Escape");
+	const answers = page.getByTestId("trip-answers");
+	await expect(answers.locator(`li[data-range="${first}"]`)).toContainText("€89.00 per person");
+	await expect(answers.locator(`li[data-range="${second}"]`)).toContainText("$120.50 per person · airBaltic");
+	await expect(answers.locator(`li[data-range="${third}"]`)).toContainText("Ryanair");
 });

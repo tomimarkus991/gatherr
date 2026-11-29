@@ -6,17 +6,30 @@ import {
 	rangeKeysOfDays,
 	rangeLength,
 } from "../../../../lib/dateRange";
+import { AIRLINES, CURRENCIES, DEFAULT_CURRENCY, parsePrice } from "../../../../lib/tripPrice";
 import * as m from "../../../../paraglide/messages";
 import { ComponentExplainer } from "../../ComponentExplainer";
 import { Input } from "../../input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../select";
 import { Calendar, dateFnsLocale } from "./calendar/Calendar";
 
-/** One date option of a trip event: its range key plus an optional label and link. */
+/** One date option of a trip event: its range key plus optional details, as typed. */
 export interface TripRange {
 	key: string;
 	label: string;
 	link: string;
+	/** Price per person as typed, "" for none; see {@link parsePrice}. Missing in older drafts. */
+	price?: string;
+	/** ISO code; EUR when unset. */
+	currency?: string;
+	/** One of {@link AIRLINES}, "" or unset for none. */
+	airline?: string;
 }
+
+/** True when the option's price is empty or a valid price. */
+export const isValidTripPrice = (range: TripRange) => parsePrice(range.price ?? "") !== null;
+
+const NO_AIRLINE = "none";
 
 /** True for an empty link or an http(s) URL with a host, like the backend's check. */
 export const isValidTripLink = (link: string) => {
@@ -52,7 +65,11 @@ export const TripRangePicker = ({ ranges, setRanges }: Props) => {
 		);
 	};
 
-	const update = (key: string, field: "label" | "link", value: string) =>
+	const update = (
+		key: string,
+		field: "label" | "link" | "price" | "currency" | "airline",
+		value: string,
+	) =>
 		setRanges(prev =>
 			prev.map(range => (range.key === key ? { ...range, [field]: value } : range)),
 		);
@@ -71,6 +88,7 @@ export const TripRangePicker = ({ ranges, setRanges }: Props) => {
 						{ranges.map(range => {
 							const text = formatRange(range.key, dateFnsLocale);
 							const linkInvalid = !isValidTripLink(range.link);
+							const priceInvalid = !isValidTripPrice(range);
 							return (
 								<li
 									key={range.key}
@@ -115,6 +133,57 @@ export const TripRangePicker = ({ ranges, setRanges }: Props) => {
 									{linkInvalid && (
 										<p className="text-sm text-secondary">{m.create_trip_link_invalid()}</p>
 									)}
+									<div className="flex flex-row gap-2">
+										<Input
+											inputMode="decimal"
+											value={range.price ?? ""}
+											maxLength={10}
+											placeholder={m.create_trip_price_placeholder()}
+											aria-label={m.create_trip_price_placeholder()}
+											aria-invalid={priceInvalid || undefined}
+											className="text-base px-4 py-2 min-w-0 flex-1"
+											onChange={e => update(range.key, "price", e.target.value)}
+										/>
+										<Select
+											value={range.currency || DEFAULT_CURRENCY}
+											onValueChange={value => update(range.key, "currency", value)}
+										>
+											<SelectTrigger
+												aria-label={m.create_trip_currency()}
+												className="w-24 shrink-0"
+											>
+												<SelectValue />
+											</SelectTrigger>
+											<SelectContent>
+												{CURRENCIES.map(currency => (
+													<SelectItem key={currency} value={currency}>
+														{currency}
+													</SelectItem>
+												))}
+											</SelectContent>
+										</Select>
+									</div>
+									{priceInvalid && (
+										<p className="text-sm text-secondary">{m.create_trip_price_invalid()}</p>
+									)}
+									<Select
+										value={range.airline || NO_AIRLINE}
+										onValueChange={value =>
+											update(range.key, "airline", value === NO_AIRLINE ? "" : value)
+										}
+									>
+										<SelectTrigger aria-label={m.create_trip_airline()} className="w-full">
+											<SelectValue />
+										</SelectTrigger>
+										<SelectContent>
+											<SelectItem value={NO_AIRLINE}>{m.create_trip_airline_none()}</SelectItem>
+											{AIRLINES.map(airline => (
+												<SelectItem key={airline} value={airline}>
+													{airline === "Other" ? m.create_trip_airline_other() : airline}
+												</SelectItem>
+											))}
+										</SelectContent>
+									</Select>
 								</li>
 							);
 						})}

@@ -298,6 +298,9 @@ export interface components {
 		RangeDetail: {
 			label?: string;
 			link?: string;
+			price?: number;
+			currency?: string;
+			airline?: string;
 		};
 		EventResponseDto: {
 			/** Format: int64 */

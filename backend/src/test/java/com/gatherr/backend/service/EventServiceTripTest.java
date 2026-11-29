@@ -82,12 +82,12 @@ class EventServiceTripTest {
 
         EventResponseDto response = eventService.createEvent(1L, trip(
                 List.of("01122026-03122026", "14122026-18122026", "23122026-23122026"),
-                Map.of("01122026-03122026", new RangeDetail("Rome, Ryanair €89", "https://example.com/rome"))));
+                Map.of("01122026-03122026", new RangeDetail("Rome, Ryanair €89", "https://example.com/rome", null, null, null))));
 
         assertThat(response.type()).isEqualTo(EventType.DATE_RANGES);
         assertThat(response.times()).containsExactly("01122026-03122026", "14122026-18122026", "23122026-23122026");
         assertThat(response.rangeDetails()).containsExactly(Map.entry("01122026-03122026",
-                new RangeDetail("Rome, Ryanair €89", "https://example.com/rome")));
+                new RangeDetail("Rome, Ryanair €89", "https://example.com/rome", null, null, null)));
     }
 
     @Test
@@ -99,7 +99,7 @@ class EventServiceTripTest {
         assertThatThrownBy(() -> eventService.createEvent(1L, trip(List.of("01122026"), null)))
                 .isInstanceOf(ResponseStatusException.class).hasMessageContaining("400");
         assertThatThrownBy(() -> eventService.createEvent(1L, trip(List.of("01122026-03122026"),
-                Map.of("01122026-03122026", new RangeDetail(null, "javascript:alert(1)")))))
+                Map.of("01122026-03122026", new RangeDetail(null, "javascript:alert(1)", null, null, null)))))
                 .isInstanceOf(ResponseStatusException.class).hasMessageContaining("400");
 
         verify(eventRepository, never()).save(any());
@@ -108,7 +108,7 @@ class EventServiceTripTest {
     @Test
     void rangeDetailsOnAnotherType_is400() {
         when(userRepository.findById(1L)).thenReturn(Optional.of(organiser));
-        CreateEventDto dto = trip(List.of("01122026"), Map.of("01122026", new RangeDetail("x", null)));
+        CreateEventDto dto = trip(List.of("01122026"), Map.of("01122026", new RangeDetail("x", null, null, null, null)));
         dto.setType(EventType.SPECIFIC_DATES);
 
         assertThatThrownBy(() -> eventService.createEvent(1L, dto))

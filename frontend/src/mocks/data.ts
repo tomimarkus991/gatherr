@@ -239,8 +239,14 @@ export const OLIVERS_TRIP_EVENT: Event = {
 	type: "DATE_RANGES",
 	times: ["01122026-03122026", "14122026-18122026", "23122026-26122026"],
 	rangeDetails: {
-		"01122026-03122026": { label: "Rome, Ryanair €89", link: "https://www.ryanair.com" },
-		"14122026-18122026": { label: "Rome, airBaltic €120" },
+		"01122026-03122026": {
+			label: "Rome",
+			link: "https://www.ryanair.com",
+			price: 89,
+			currency: "EUR",
+			airline: "Ryanair",
+		},
+		"14122026-18122026": { label: "Rome", price: 120, currency: "EUR", airline: "airBaltic" },
 	},
 };
 

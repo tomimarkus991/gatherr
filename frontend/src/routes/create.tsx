@@ -20,7 +20,11 @@ import { Navbar } from "../components/ui/navbar";
 import { AnswerByDialog } from "../components/ui/pages/create/AnswerByDialog";
 import { ChooseEventTypeSlider } from "../components/ui/pages/create/ChooseEventTypeSlider";
 import { END_TIME, START_TIME, TimeSlider } from "../components/ui/pages/create/TimeSlider";
-import { isValidTripLink, type TripRange } from "../components/ui/pages/create/TripRangePicker";
+import {
+	isValidTripLink,
+	isValidTripPrice,
+	type TripRange,
+} from "../components/ui/pages/create/TripRangePicker";
 import {
 	Select,
 	SelectContent,
@@ -36,6 +40,7 @@ import { todayIn } from "../lib/answerBy";
 import { isValidOnlineUrl, MAX_LOCATION_LENGTH } from "../lib/eventPlace";
 import { FEATURES } from "../lib/features";
 import { timeIncrementSlots } from "../lib/timeIncrementExample";
+import { DEFAULT_CURRENCY, parsePrice } from "../lib/tripPrice";
 import type { EventType } from "../mocks/types";
 import * as m from "../paraglide/messages";
 
@@ -220,13 +225,22 @@ function Create() {
 		}
 	};
 
-	/** A trip's labels and links by range key; only ranges that have one. */
+	/** A trip's details by range key; only ranges that have one. A price is always sent with its currency. */
 	const rangeDetails = () => {
 		const details = Object.fromEntries(
-			tripRanges
-				.map(range => ({ key: range.key, label: range.label.trim(), link: range.link.trim() }))
-				.filter(({ label, link }) => label || link)
-				.map(({ key, label, link }) => [key, { ...(label && { label }), ...(link && { link }) }]),
+			tripRanges.flatMap(range => {
+				const label = range.label.trim();
+				const link = range.link.trim();
+				const price = parsePrice(range.price ?? "");
+				const airline = range.airline ?? "";
+				const detail = {
+					...(label && { label }),
+					...(link && { link }),
+					...(typeof price === "number" && { price, currency: range.currency || DEFAULT_CURRENCY }),
+					...(airline && { airline }),
+				};
+				return Object.keys(detail).length > 0 ? [[range.key, detail]] : [];
+			}),
 		);
 		return Object.keys(details).length > 0 ? details : undefined;
 	};
@@ -396,7 +410,8 @@ function Create() {
 						((eventType === "WEEKDAYS" || eventType === "WEEKDAYS_AND_TIMES") &&
 							selectedDays.length === 0) ||
 						(eventType === "DATE_RANGES" &&
-							(tripRanges.length === 0 || tripRanges.some(range => !isValidTripLink(range.link))))
+							(tripRanges.length === 0 ||
+								tripRanges.some(range => !isValidTripLink(range.link) || !isValidTripPrice(range))))
 					}
 					onClick={() => setIsAnswerByOpen(true)}
 				>
