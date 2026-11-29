@@ -14,6 +14,16 @@ import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "../lib/site";
 import { getLocale } from "../paraglide/runtime";
 import appCss from "../styles.css?url";
 
+// Local dev has no Google client ID; loading Google's script without one errors on every page.
+function GoogleProvider({ children }: { children: ReactNode }) {
+	const clientId = env.VITE_GOOGLE_CLIENT_ID;
+	return clientId ? (
+		<GoogleOAuthProvider clientId={clientId}>{children}</GoogleOAuthProvider>
+	) : (
+		children
+	);
+}
+
 interface MyRouterContext {
 	queryClient: QueryClient;
 }
@@ -125,10 +135,10 @@ function RootDocument({ children }: { children: ReactNode }) {
 			</head>
 			<body className="font-main bg-surface text-content touch-manipulation">
 				<TanStackQueryProvider>
-					<GoogleOAuthProvider clientId={env.VITE_GOOGLE_CLIENT_ID ?? ""}>
+					<GoogleProvider>
 						{/* Under prefers-reduced-motion, entrances fade without sliding. */}
 						<MotionConfig reducedMotion="user">{mswReady ? children : null}</MotionConfig>
-					</GoogleOAuthProvider>
+					</GoogleProvider>
 					<TanStackDevtools
 						config={{ position: "bottom-right" }}
 						plugins={[

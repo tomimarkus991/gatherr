@@ -34,9 +34,24 @@
 }
 
 @layer components {
+	/* Fire shimmer: amber → orange → red, drifting slowly left; still under reduced motion. */
 	.text-gradient {
 		@apply bg-clip-text text-transparent inline-block;
-		background-image: linear-gradient(#f26716, #a62f03);
+		background-image: linear-gradient(90deg, #ffcf70, #f26716, #ff5a1f, #ffcf70);
+		/* One loop slides exactly one gradient length (two text widths), so it repeats without a jump. */
+		background-size: 200% 100%;
+		animation: text-gradient-shimmer 40s linear infinite;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.text-gradient {
+			animation: none;
+		}
+	}
+}
+
+@keyframes text-gradient-shimmer {
+	to {
+		background-position: -200% 0;
 	}
 }
 

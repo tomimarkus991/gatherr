@@ -41,7 +41,10 @@ export interface Event {
 	/** The date round's dates ("DDMMYYYY"), kept once the time round starts. */
 	dateTimes?: string[];
 	/** Trip events: optional label and link per range key. */
-	rangeDetails?: Record<string, { label?: string; link?: string }>;
+	rangeDetails?: Record<
+		string,
+		{ label?: string; link?: string; price?: number; currency?: string; airline?: string }
+	>;
 	/** Answer deadline (#152): the last day to answer, "yyyy-MM-dd", in the event timezone. */
 	answerBy?: string;
 	/** Free-text location, at most 200 characters (issue #151). */

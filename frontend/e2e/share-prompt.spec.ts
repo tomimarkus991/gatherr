@@ -8,6 +8,7 @@ async function createEventToSharePrompt(page: import("@playwright/test").Page, n
 	await page.locator("button:has(svg.lucide-chevron-right)").first().click();
 	await page.locator("[data-date]").nth(10).click();
 	await page.getByRole("button", { name: "Create Event" }).click();
+	await page.getByRole("dialog", { name: "Add an answer-by date?" }).getByRole("button", { name: "Skip" }).click();
 	await expect(page).toHaveURL(/\/e\/[\w-]+\?fromCreate=true$/);
 	const dialog = page.getByRole("dialog", { name: "Share this event with your friends" });
 	await expect(dialog).toBeVisible();

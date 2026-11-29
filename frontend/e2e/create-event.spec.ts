@@ -18,6 +18,7 @@ test("signed-out visitor is asked to sign in before the event is created", async
 	await page.locator("button:has(svg.lucide-chevron-right)").first().click();
 	await page.locator("[data-date]").nth(10).click();
 	await page.getByRole("button", { name: "Create Event" }).click();
+	await page.getByRole("dialog", { name: "Add an answer-by date?" }).getByRole("button", { name: "Skip" }).click();
 
 	await expect(page.getByRole("dialog")).toContainText("Sign in to create event");
 	await expect(page).toHaveURL(/\/create/);

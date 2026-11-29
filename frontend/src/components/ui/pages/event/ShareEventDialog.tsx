@@ -21,7 +21,7 @@ export const ShareEventDialog = ({ shortId, eventName, open, onOpenChange }: Pro
 				<DialogTitle className="font-medium text-2xl text-center mb-6">
 					{m.share_dialog_title()}
 				</DialogTitle>
-				<ShareLinkPanel shortId={shortId} eventName={eventName} />
+				<ShareLinkPanel shortId={shortId} eventName={eventName} buttonVariant="dark" />
 			</DialogHeader>
 		</DialogContent>
 	</Dialog>

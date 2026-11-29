@@ -19,7 +19,6 @@ import {
 } from "../../../../lib/timezone";
 import { cn } from "../../../../lib/utils";
 import { m } from "../../../../paraglide/messages";
-import { getLocale } from "../../../../paraglide/runtime";
 import { GradientIcon } from "../../../icons/GradientIcon";
 import { Button } from "../../button";
 import { Popover, PopoverContent, PopoverTrigger } from "../../popover";
@@ -84,10 +83,7 @@ const DayLabel = ({ day, small }: { day: string; small?: boolean }) => {
 				<>
 					<br />
 					<span className={cn("text-[#BABABA]", small && "text-xs")}>
-						{`${capitalize(
-							format(date, "MMM", { locale: dateFnsLocale }),
-							getLocale() === "et" ? 4 : 3,
-						)} ${format(date, "d")}`}
+						{`${capitalize(format(date, "MMM", { locale: dateFnsLocale }), 3)} ${format(date, "d")}`}
 					</span>
 				</>
 			)}
@@ -577,6 +573,7 @@ export const HeatmapTabs = ({
 																shortId={shortId}
 																slot={realSlot}
 																eventTimezone={eventTz}
+																nobodyAvailable={(slot?.users?.length ?? 0) === 0}
 																onConfirmed={() => setOpenSlot(null)}
 															/>
 														)}

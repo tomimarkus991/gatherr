@@ -20,6 +20,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { motion, type Variants } from "motion/react";
 import { useState } from "react";
 import { useGetMe } from "../../../../../hooks/query/useGetMe";
+import { ET_SHORT_MONTHS } from "../../../../../lib/shortMonths";
 import { cn } from "../../../../../lib/utils";
 import { getLocale } from "../../../../../paraglide/runtime";
 import { AnimationWrapper } from "../../../../animations/AnimationWrapper";
@@ -28,9 +29,19 @@ import { Button } from "../../../button";
 import { CalendarDate } from "./CalendarDate";
 import { getSeason, nextTimeFrame, previousTimeFrame, seasonEmoji } from "./utils";
 
+// Short months ("MMM") use 3-letter names in Estonian too.
+const etShortMonths: Locale = {
+	...et,
+	localize: {
+		...et.localize,
+		month: (month, options) =>
+			options?.width === "abbreviated" ? ET_SHORT_MONTHS[month] : et.localize.month(month, options),
+	},
+};
+
 const dateFnsLocales: Record<string, Locale> = {
 	en: enUS,
-	et: et,
+	et: etShortMonths,
 };
 
 export const dateFnsLocale = dateFnsLocales[getLocale()] ?? enUS;
@@ -43,14 +54,18 @@ const currentMonthType = "MMMM yyyy";
 interface Props {
 	selected: Date[];
 	setSelected?: React.Dispatch<React.SetStateAction<Date[]>>;
-	/** Range mode (trip events): a tap calls this instead of toggling the day, and week buttons are hidden. */
+	/** Single-pick mode (answer-by deadline): a tap calls this instead of toggling the day, and week buttons are hidden. */
 	onDateClick?: (date: Date) => void;
+	/** Days before this are disabled; defaults to today on this device. */
+	minDate?: Date;
 }
 
 const weekPrefix = getLocale() === "et" ? "N" : "W";
 
-export const Calendar = ({ selected, setSelected, onDateClick }: Props) => {
+export const Calendar = ({ selected, setSelected, onDateClick, minDate }: Props) => {
 	const { data: me } = useGetMe();
+	// Single-pick mode has no week buttons, so no column for them either.
+	const columns = onDateClick ? "grid-cols-7" : "grid-cols-[2rem_repeat(7,1fr)]";
 
 	const [isAnimating, setIsAnimating] = useState(false);
 	const [direction, setDirection] = useState<number>();
@@ -156,8 +171,8 @@ export const Calendar = ({ selected, setSelected, onDateClick }: Props) => {
 				</header>
 			</div>
 
-			<div className="grid grid-cols-[2rem_repeat(7,1fr)] font-semibold mb-2">
-				<div />
+			<div className={cn("grid font-semibold mb-2", columns)}>
+				{!onDateClick && <div />}
 				{days.map((day, index) => (
 					<div key={day + index} className="flex justify-center">
 						<p className="text-content">{day}</p>
@@ -194,13 +209,8 @@ export const Calendar = ({ selected, setSelected, onDateClick }: Props) => {
 							futureDays.every(d => selected.some(s => s.getTime() === d.getTime()));
 
 						return (
-							<div
-								key={week.toISOString()}
-								className={cn("grid grid-cols-[2rem_repeat(7,1fr)] gap-0.5 h-10")}
-							>
-								{onDateClick ? (
-									<div />
-								) : (
+							<div key={week.toISOString()} className={cn("grid gap-0.5 h-10", columns)}>
+								{!onDateClick && (
 									<Button
 										variant="dark"
 										type="button"
@@ -235,6 +245,7 @@ export const Calendar = ({ selected, setSelected, onDateClick }: Props) => {
 										date={day}
 										month={month}
 										selected={selected}
+										minDate={minDate}
 									/>
 								))}
 							</div>

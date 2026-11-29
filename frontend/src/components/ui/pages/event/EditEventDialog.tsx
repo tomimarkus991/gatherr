@@ -1,6 +1,8 @@
+import { format } from "date-fns";
+import { CalendarIcon } from "lucide-react";
 import { type FormEvent, useEffect, useId, useState } from "react";
 import { useUpdateEvent } from "../../../../hooks/mutation/useUpdateEvent";
-import { todayIn } from "../../../../lib/answerBy";
+import { answerByDate, todayIn } from "../../../../lib/answerBy";
 import { isValidOnlineUrl, MAX_LOCATION_LENGTH } from "../../../../lib/eventPlace";
 import { m } from "../../../../paraglide/messages";
 import { Button } from "../../button";
@@ -8,6 +10,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../dialog";
 import { Input } from "../../input";
 import { Label } from "../../label";
 import { Textarea } from "../../textarea";
+import { AnswerByPicker } from "../create/AnswerByPicker";
+import { dateFnsLocale } from "../create/calendar/Calendar";
 
 interface Props {
 	shortId: string;
@@ -18,6 +22,8 @@ interface Props {
 	timezone: string;
 	location: string;
 	onlineUrl: string;
+	/** Trips have no meeting place, so the place fields are hidden. */
+	isTrip: boolean;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 }
@@ -30,6 +36,7 @@ export const EditEventDialog = ({
 	timezone,
 	location,
 	onlineUrl,
+	isTrip,
 	open,
 	onOpenChange,
 }: Props) => {
@@ -43,8 +50,10 @@ export const EditEventDialog = ({
 	const [draftDescription, setDraftDescription] = useState(description);
 	const [draftLocation, setDraftLocation] = useState(location);
 	const [draftOnlineUrl, setDraftOnlineUrl] = useState(onlineUrl);
-	const onlineUrlInvalid = !isValidOnlineUrl(draftOnlineUrl);
+	const onlineUrlInvalid = !isTrip && !isValidOnlineUrl(draftOnlineUrl);
 	const [draftAnswerBy, setDraftAnswerBy] = useState(answerBy ?? "");
+	// The deadline calendar opens from the date button and closes again after a pick.
+	const [isAnswerByOpen, setIsAnswerByOpen] = useState(false);
 	// Today or later; a deadline that has already passed can be kept as it is.
 	const today = todayIn(timezone);
 	const minAnswerBy = answerBy && answerBy < today ? answerBy : today;
@@ -55,6 +64,7 @@ export const EditEventDialog = ({
 			setDraftName(name);
 			setDraftDescription(description);
 			setDraftAnswerBy(answerBy ?? "");
+			setIsAnswerByOpen(false);
 			setDraftLocation(location);
 			setDraftOnlineUrl(onlineUrl);
 		}
@@ -86,7 +96,8 @@ export const EditEventDialog = ({
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent
-				className="w-[calc(100%-2rem)] max-w-md"
+				// The deadline calendar makes the form taller than a phone; scroll inside the dialog
+				className="w-[calc(100%-2rem)] max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto"
 				showCloseButton
 				aria-describedby={undefined}
 			>
@@ -113,41 +124,80 @@ export const EditEventDialog = ({
 						/>
 					</div>
 					<div className="flex flex-col gap-2">
-						<Label htmlFor={answerById}>{m.create_answer_by_label()}</Label>
-						<Input
-							id={answerById}
-							type="date"
-							min={minAnswerBy}
-							value={draftAnswerBy}
-							onChange={e => setDraftAnswerBy(e.target.value)}
-						/>
-					</div>
-					<div className="flex flex-col gap-2">
-						<Label htmlFor={locationId}>{m.event_location_label()}</Label>
-						<Input
-							id={locationId}
-							value={draftLocation}
-							maxLength={MAX_LOCATION_LENGTH}
-							placeholder={m.event_location_placeholder()}
-							onChange={e => setDraftLocation(e.target.value)}
-						/>
-					</div>
-					<div className="flex flex-col gap-2">
-						<Label htmlFor={onlineUrlId}>{m.event_online_url_label()}</Label>
-						<Input
-							id={onlineUrlId}
-							type="url"
-							inputMode="url"
-							value={draftOnlineUrl}
-							maxLength={2000}
-							placeholder={m.event_online_url_placeholder()}
-							aria-invalid={onlineUrlInvalid || undefined}
-							onChange={e => setDraftOnlineUrl(e.target.value)}
-						/>
-						{onlineUrlInvalid && (
-							<p className="text-sm text-secondary">{m.event_online_url_invalid()}</p>
+						<p id={answerById} className="text-sm leading-none font-medium">
+							{m.create_answer_by_label()}
+						</p>
+						<div className="flex flex-row items-center gap-3">
+							<Button
+								variant="dark"
+								size="sm"
+								aria-labelledby={`${answerById} ${answerById}-value`}
+								aria-expanded={isAnswerByOpen}
+								className="flex flex-row items-center gap-2 border-b-4"
+								onClick={() => setIsAnswerByOpen(open => !open)}
+							>
+								<CalendarIcon className="size-5 text-primary" aria-hidden />
+								<span id={`${answerById}-value`}>
+									{draftAnswerBy
+										? format(answerByDate(draftAnswerBy), "EEE d MMM", { locale: dateFnsLocale })
+										: m.event_answer_by_add()}
+								</span>
+							</Button>
+							{draftAnswerBy && (
+								<button
+									type="button"
+									className="text-sm text-info underline underline-offset-4 cursor-pointer"
+									onClick={() => {
+										setDraftAnswerBy("");
+										setIsAnswerByOpen(false);
+									}}
+								>
+									{m.event_answer_by_remove()}
+								</button>
+							)}
+						</div>
+						{isAnswerByOpen && (
+							<AnswerByPicker
+								value={draftAnswerBy}
+								onChange={value => {
+									setDraftAnswerBy(value);
+									setIsAnswerByOpen(false);
+								}}
+								min={minAnswerBy}
+								labelledBy={answerById}
+							/>
 						)}
 					</div>
+					{!isTrip && (
+						<>
+							<div className="flex flex-col gap-2">
+								<Label htmlFor={locationId}>{m.event_location_label()}</Label>
+								<Input
+									id={locationId}
+									value={draftLocation}
+									maxLength={MAX_LOCATION_LENGTH}
+									placeholder={m.event_location_placeholder()}
+									onChange={e => setDraftLocation(e.target.value)}
+								/>
+							</div>
+							<div className="flex flex-col gap-2">
+								<Label htmlFor={onlineUrlId}>{m.event_online_url_label()}</Label>
+								<Input
+									id={onlineUrlId}
+									type="url"
+									inputMode="url"
+									value={draftOnlineUrl}
+									maxLength={2000}
+									placeholder={m.event_online_url_placeholder()}
+									aria-invalid={onlineUrlInvalid || undefined}
+									onChange={e => setDraftOnlineUrl(e.target.value)}
+								/>
+								{onlineUrlInvalid && (
+									<p className="text-sm text-secondary">{m.event_online_url_invalid()}</p>
+								)}
+							</div>
+						</>
+					)}
 					<Button
 						type="submit"
 						size="sm"

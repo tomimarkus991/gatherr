@@ -8,6 +8,7 @@ import { m } from "../../paraglide/messages";
 import { getLocale, setLocale } from "../../paraglide/runtime";
 import { GradientIcon } from "../icons/GradientIcon";
 import { Button } from "./button";
+import { GlowButton } from "./GlowButton";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 import {
 	Select,
@@ -33,9 +34,9 @@ export const UserButton = () => {
 	// Signed out: a plain Log in button, so nobody mistakes the menu icon for being signed in
 	if (!me) {
 		return (
-			<Button size="small" className="px-3 text-xs" onClick={handleLogin}>
+			<GlowButton size="sm" onClick={handleLogin}>
 				{m.navbar_log_in()}
-			</Button>
+			</GlowButton>
 		);
 	}
 

@@ -1,3 +1,4 @@
+import { formatDayMonth } from "./shortMonths";
 /** Where an event stands, for the home page event list. */
 export type EventStatus = "decided" | "pickingTime" | "open";
 
@@ -15,5 +16,5 @@ export const formatCreatedDate = (createdAt: string | undefined, locale: string)
 	if (!createdAt) return null;
 	const date = new Date(createdAt);
 	if (Number.isNaN(date.getTime())) return null;
-	return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(date);
+	return formatDayMonth(date, locale);
 };

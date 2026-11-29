@@ -30,6 +30,7 @@ for (const { tab, type, pick } of tabs) {
 			req => req.method() === "POST" && req.url().endsWith("/api/v1/events"),
 		);
 		await page.getByRole("button", { name: "Create Event" }).click();
+		await page.getByRole("dialog", { name: "Add an answer-by date?" }).getByRole("button", { name: "Skip" }).click();
 		expect((await request).postDataJSON().type).toBe(type);
 	});
 }

@@ -4,6 +4,7 @@ import com.gatherr.backend.model.RangeDetail;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.HashSet;
@@ -12,11 +13,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Checks a new trip event's range keys and its optional label and link per range (issue #148). */
+/** Checks a new trip event's range keys and its optional details per range (issue #148). */
 public final class TripRanges {
 
     public static final int MAX_LABEL_LENGTH = 200;
     public static final int MAX_LINK_LENGTH = 2000;
+    /** Currencies a price may be in; EUR when none is given. */
+    public static final List<String> CURRENCIES = List.of("EUR", "USD", "GBP", "SEK", "NOK", "DKK", "PLN", "CHF");
+    public static final String DEFAULT_CURRENCY = "EUR";
+    public static final BigDecimal MAX_PRICE = new BigDecimal("1000000");
+    /** The airlines the create page offers; "Other" for anything else. */
+    public static final List<String> AIRLINES = List.of(
+            "airBaltic", "Ryanair", "Wizz Air", "Finnair", "Lufthansa", "SAS", "Norwegian", "easyJet", "Other");
 
     private TripRanges() {}
 
@@ -54,11 +62,32 @@ public final class TripRanges {
             if (link != null) {
                 checkLink(link);
             }
-            if (label != null || link != null) {
-                cleaned.put(entry.getKey(), new RangeDetail(label, link));
+            BigDecimal price = detail == null ? null : detail.price();
+            String currency = null;
+            if (price != null) {
+                checkPrice(price);
+                currency = blankToNull(detail.currency());
+                currency = currency == null ? DEFAULT_CURRENCY : currency.toUpperCase();
+                if (!CURRENCIES.contains(currency)) {
+                    throw badRequest("Currency must be one of " + CURRENCIES);
+                }
+            }
+            String airline = blankToNull(detail == null ? null : detail.airline());
+            if (airline != null && !AIRLINES.contains(airline)) {
+                throw badRequest("Airline must be one of " + AIRLINES);
+            }
+            if (label != null || link != null || price != null || airline != null) {
+                cleaned.put(entry.getKey(), new RangeDetail(label, link, price, currency, airline));
             }
         }
         return cleaned.isEmpty() ? null : cleaned;
+    }
+
+    /** Per person, whole cents, from 0 up to {@link #MAX_PRICE}. */
+    private static void checkPrice(BigDecimal price) {
+        if (price.signum() < 0 || price.compareTo(MAX_PRICE) > 0 || price.stripTrailingZeros().scale() > 2) {
+            throw badRequest("Price must be between 0 and " + MAX_PRICE + " with at most 2 decimals");
+        }
     }
 
     private static void checkLink(String link) {

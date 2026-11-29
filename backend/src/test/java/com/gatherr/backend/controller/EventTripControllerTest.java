@@ -16,6 +16,7 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
 import java.util.Map;
 import java.util.Optional;
 
@@ -53,7 +54,7 @@ class EventTripControllerTest {
         return """
                 {"name":"Rome","type":"DATE_RANGES","timezone":"Europe/Tallinn","timeIncrement":30,
                  "times":["01122026-03122026","14122026-18122026","23122026-26122026"],
-                 "rangeDetails":{"01122026-03122026":{"label":"Rome, Ryanair €89","link":"%s"}}}
+                 "rangeDetails":{"01122026-03122026":{"label":"Rome, Ryanair €89","link":"%s","price":89.5,"airline":"Ryanair"}}}
                 """.formatted(link);
     }
 
@@ -67,12 +68,15 @@ class EventTripControllerTest {
                 .andExpect(jsonPath("$.type").value("DATE_RANGES"))
                 .andExpect(jsonPath("$.times.length()").value(3))
                 .andExpect(jsonPath("$.rangeDetails['01122026-03122026'].label").value("Rome, Ryanair €89"))
-                .andExpect(jsonPath("$.rangeDetails['01122026-03122026'].link").value("https://example.com/rome"));
+                .andExpect(jsonPath("$.rangeDetails['01122026-03122026'].link").value("https://example.com/rome"))
+                .andExpect(jsonPath("$.rangeDetails['01122026-03122026'].price").value(89.5))
+                .andExpect(jsonPath("$.rangeDetails['01122026-03122026'].currency").value("EUR"))
+                .andExpect(jsonPath("$.rangeDetails['01122026-03122026'].airline").value("Ryanair"));
 
         ArgumentCaptor<Event> saved = ArgumentCaptor.forClass(Event.class);
         verify(eventRepository).save(saved.capture());
         assertThat(saved.getValue().getRangeDetails()).isEqualTo(Map.of("01122026-03122026",
-                new RangeDetail("Rome, Ryanair €89", "https://example.com/rome")));
+                new RangeDetail("Rome, Ryanair €89", "https://example.com/rome", new BigDecimal("89.5"), "EUR", "Ryanair")));
     }
 
     @Test

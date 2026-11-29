@@ -81,7 +81,7 @@ export const CalendarImport = ({ shortId, onBusySlotsLoaded }: Props) => {
 		return (
 			<div className="mb-8">
 				<Button size="sm" variant="gray" className="gap-2" onClick={handleImportClick}>
-					<GoogleIcon className="size-4" />
+					<CalendarIcon className="size-4" />
 					{m.calendar_import_button()}
 				</Button>
 			</div>
